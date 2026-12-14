@@ -96,6 +96,10 @@
   #dragGhost{position:fixed;z-index:30;pointer-events:none;width:110px;border-radius:12px;background:#fffd;box-shadow:0 12px 30px #0003;padding:4px;transform:translate(-50%,-60%) scale(.9);opacity:0;transition:opacity .15s,transform .15s}
   #dragGhost.on{opacity:1;transform:translate(-50%,-60%) scale(1)}
   #dragGhost img{width:100%;display:block;border-radius:9px}
+  #dragGhost img:not([src]),#dragGhost img[src=""]{visibility:hidden}
+  #glNote{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:40;max-width:min(560px,92vw);background:#1d1b19;color:#fff;border-radius:12px;padding:11px 40px 11px 14px;font-size:12.5px;line-height:1.45;box-shadow:0 10px 30px #0004;display:none}
+  #glNote.on{display:block} #glNote b{font-weight:600} #glNote button{position:absolute;top:7px;right:8px;background:none;border:0;color:#fff;font-size:17px;cursor:pointer;opacity:.7}
+  #glNote.reload{cursor:pointer}
   #dragGhost b{display:block;font:500 11px 'Inter Tight',sans-serif;text-align:center;padding:3px 0 1px}
   html.dragging-item, html.dragging-item *{cursor:grabbing!important}
   #build.returning{outline:2px dashed var(--acc);outline-offset:-7px}
@@ -186,6 +190,7 @@
 </head>
 <body class="hide-cards">
 <div id="loader">Carregando templo… <span id="pct"></span></div>
+<div id="glNote" role="status"><span></span><button type="button" aria-label="Fechar">×</button></div>
 <canvas id="gl"></canvas>
 <div id="labels"></div>
 <div id="seatTip"></div>
@@ -344,6 +349,19 @@ renderer.shadowMap.type = THREE.VSMShadowMap;                 // blurred (varian
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.localClippingEnabled = true;
+/* graphics power: a computer without hardware 3D (software WebGL, e.g. "hardware acceleration" off in the browser) or with a weak
+   card gets the LIGHT mode: no ambient occlusion, smaller shadow map, 1x resolution. Also forced with ?leve in the address, and
+   switched on by itself when the first seconds run under ~14 frames per second (see frame). */
+const GPU_NAME = (() => { try { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return String(x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); } catch(e){ return ''; } })();
+const SOFT_GL = /swiftshader|llvmpipe|software|basic render/i.test(GPU_NAME);
+const PERF = { lite: SOFT_GL || /[?&]leve\b/.test(location.search), applied: false, samples: [], t0: 0 };
+const glNote = document.getElementById('glNote');
+function showGlNote(html, reload = false){
+  glNote.querySelector('span').innerHTML = html; glNote.classList.add('on'); glNote.classList.toggle('reload', reload);
+  glNote.onclick = ev => { if(ev.target.tagName === 'BUTTON') glNote.classList.remove('on'); else if(reload) location.reload(); };
+}
+canvas.addEventListener('webglcontextlost', ev => { ev.preventDefault();        // the browser / video driver dropped the 3D
+  showGlNote('<b>O navegador desligou o 3D desta página</b> (placa de vídeo). Clique aqui para recarregar. Se repetir, feche e abra o navegador de novo.', true); });
 const cut = new THREE.Plane(new THREE.Vector3(0,-1,0), 80);   // section cut: keeps everything below cut.constant (m)
 
 const scene = new THREE.Scene();
@@ -396,7 +414,7 @@ const camera = new THREE.PerspectiveCamera(isMobile ? 55 : 40, innerWidth/innerH
    Scene in metres: radius 1,5 m. While the camera moves it runs at half resolution with fewer samples;
    once the camera is still it switches to full resolution. OutputPass applies the ACES tone mapping + sRGB
    that the renderer used to apply when drawing straight to the screen. Always on. */
-const AO = { on: true, still: null };
+const AO = { on: !PERF.lite, still: null };
 const composer = new EffectComposer(renderer);
 const aoPass = new N8AOPass(scene, camera, innerWidth, innerHeight);
 aoPass.beautyRenderTarget.samples = 4;                          // keep the antialiasing of the normal render
@@ -415,7 +433,7 @@ labelRenderer.setSize(innerWidth, innerHeight);
 scene.add(new THREE.HemisphereLight('#fff8ee', '#b9ad9c', 1.0));   // the sky environment now gives most of the fill
 const sun = new THREE.DirectionalLight('#fff1dc', 1.95);
 sun.castShadow = true;
-sun.shadow.mapSize.set(isMobile ? 1024 : 4096, isMobile ? 1024 : 4096);
+sun.shadow.mapSize.set(isMobile ? 1024 : PERF.lite ? 2048 : 4096, isMobile ? 1024 : PERF.lite ? 2048 : 4096);
 sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03; sun.shadow.radius = isMobile ? 4 : 10; sun.shadow.blurSamples = 16;   // wide blur = soft shadow
 renderer.shadowMap.autoUpdate = false;   // the sun never moves: shadows are redrawn only when the scene changes (see frame)
 scene.add(sun, sun.target);
@@ -445,7 +463,7 @@ const tuneAll = root => root.traverse(o => { if(o.isMesh) (Array.isArray(o.mater
 /* ---------- load the real model ---------- */
 const pct = document.getElementById('pct');
 const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  .loadAsync('models/templo.glb', e => { if(e.total) pct.textContent = Math.round(e.loaded/e.total*100) + '%'; });
+  .loadAsync('models/templo.glb', e => { pct.textContent = e.total && e.loaded <= e.total ? Math.round(e.loaded/e.total*100) + '%' : (e.loaded / 1048576).toFixed(1).replace('.', ',') + ' MB'; });   // compressed size known only sometimes
 const model = gltf.scene; scene.add(model); tuneAll(model);
 const roofMeshes = [], boxes = {};
 model.traverse(o => {
@@ -2556,7 +2574,16 @@ window.BUILD = { platformMeshes, walkMeshes, build, topShot, gerarPdf, stageLege
 const countEl = document.getElementById('count'), barEl = document.querySelector('#bar i');
 let fs = 0, idleW = 0, phase = 0, prev = performance.now(), first = true;
 let lastShadowKey = '', stillSince = 0; const lastCamPos = new V3(), lastCamT = new V3();
-const PR_STILL = isMobile ? Math.min(devicePixelRatio, 1.5) : Math.min(2, devicePixelRatio * 1.5), PR_MOVING = isMobile ? Math.min(devicePixelRatio, 1) : Math.min(devicePixelRatio, 1.25) * 0.8;
+let PR_STILL = isMobile ? Math.min(devicePixelRatio, 1.5) : Math.min(2, devicePixelRatio * 1.5), PR_MOVING = isMobile ? Math.min(devicePixelRatio, 1) : Math.min(devicePixelRatio, 1.25) * 0.8;
+function goLite(auto){                                // the light mode (see PERF): same model, cheaper picture
+  if(PERF.applied) return; PERF.applied = PERF.lite = true;
+  AO.on = false; PR_STILL = PR_MOVING = Math.min(devicePixelRatio, 1);
+  if(!isMobile){ sun.shadow.mapSize.set(2048, 2048); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.radius = 6; }
+  renderer.shadowMap.needsUpdate = true;
+  showGlNote(SOFT_GL ? '<b>Modo leve:</b> o navegador está sem aceleração de hardware (3D feito pelo processador). Para a qualidade completa, ative <b>Configurações › Sistema › Usar aceleração de hardware</b> e reinicie o navegador.'
+    : auto ? '<b>Modo leve ativado:</b> a placa de vídeo deste computador estava desenhando o 3D devagar, então a qualidade foi reduzida para ficar fluido.' : '<b>Modo leve</b> ativado.');
+}
+if(PERF.lite) goLite(false);
 const roofY0 = roofMeshes.map(m => m.position.y);
 const roofK = roofMeshes.map(m => 1 / m.parent.getWorldScale(new V3()).y);   // lift in meters, whatever the parent scale
 window.D = { AO, aoPass, composer, setScreen: on => setScreen(on), pov, enterPov: s => enterPov(s), exitPov: () => exitPov(), orbit, THREE, scene, camera, renderer, model, roofMeshes, boxes, K, get fs(){ return fs; } };
@@ -2633,6 +2660,12 @@ function frame(now){
   const wantPR = now - stillSince > 250 ? PR_STILL : PR_MOVING;
   if(wantPR !== renderer.getPixelRatio()){ renderer.setPixelRatio(wantPR); composer.setPixelRatio(wantPR); }
   if(AO.on){ aoQuality(wantPR === PR_STILL); composer.render(dt); } else renderer.render(scene, camera);
+  if(!PERF.applied && document.visibilityState === 'visible'){   // first seconds after loading: too slow -> light mode
+    if(!PERF.t0) PERF.t0 = now + 2500;
+    else if(now > PERF.t0){ const g = now - (frame.last || now); if(g > 0 && g < 1500) PERF.samples.push(g);
+      if(PERF.samples.length >= 40){ const m = [...PERF.samples].sort((a, b) => a - b)[20]; if(m > 70) goLite(true); else PERF.applied = true; } }
+  }
+  frame.last = now;
   for(const o of build.items) if(o.visible) for(const c of o.children) if(c.userData.billboard)        // 2D figures face the camera
     c.rotation.y = Math.atan2(camera.position.x - o.position.x, camera.position.z - o.position.z) - o.rotation.y;
   syncKit(); labelRenderer.render(scene, camera);

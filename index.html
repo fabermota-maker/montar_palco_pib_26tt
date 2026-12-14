@@ -195,43 +195,75 @@
 </head>
 <body class="hide-cards">
 <div id="loader"><canvas id="bpCanvas"></canvas><span id="pct"></span></div>
+<script type="text/plain" id="bpCore">
+/* drawing of the loading screen; runs in its own thread (Web Worker + OffscreenCanvas) so the page's heavy loading steps
+   (the 3D model being assembled blocks the page for ~1 s) never freeze it. "self" = the worker, or a stand-in on old browsers. */
+const DRAW = 4000, TURN = 8000, TILT = 0.5, ct = Math.cos(TILT), st = Math.sin(TILT);
+const raf = globalThis.requestAnimationFrame ? f => globalThis.requestAnimationFrame(f) : f => setTimeout(() => f(performance.now()), 16);
+let cv = null, ctx = null, seg = null, n = 0, y0 = 0, y1 = 1, t0 = 0, failed = false, finish = false, sent = false, stopped = false;
+const done = () => { if(!sent){ sent = true; self.postMessage('done'); } };
+self.onmessage = ({ data: m }) => {
+  if(m.canvas){
+    cv = m.canvas; ctx = cv.getContext('2d'); cv.width = m.w; cv.height = m.h; t0 = performance.now();
+    fetch(m.url).then(r => r.ok ? r.arrayBuffer() : null).then(b => {
+      if(!b){ failed = true; if(finish) done(); return; }
+      const h = new Float32Array(b, 0, 6), q = new Uint16Array(b, 24), s = new Float32Array(q.length);
+      for(let i = 0; i < q.length; i++){ const j = i % 3; s[i] = h[j] + q[i] * h[3 + j]; }
+      for(let o = 0; o < s.length; o += 6) if(s[o + 1] > s[o + 4]) for(let k = 0; k < 3; k++){ const v = s[o + k]; s[o + k] = s[o + 3 + k]; s[o + 3 + k] = v; }   // lower end first
+      y0 = h[1]; y1 = h[1] + 65535 * h[4]; n = q.length / 6; seg = s; t0 = performance.now();
+    }).catch(() => { failed = true; if(finish) done(); });
+    raf(frame);
+  } else if(m.size){ if(cv){ cv.width = m.w; cv.height = m.h; } }
+  else if(m.finish){ finish = true; if(!seg) done(); }                         // nothing drawn yet: show the page at once
+  else if(m.stop){ stopped = true; if(cv) cv.width = cv.height = 0; }
+};
+function frame(now){
+  if(stopped) return; raf(frame);
+  const W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H); if(!seg) return;
+  const t = now - t0, p = Math.min(1, t / DRAW), lv = y0 + (y1 - y0) * (1 - Math.pow(1 - p, 2)) + 0.01;   // the drawing rises to this height (eases out)
+  const a = t / TURN * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+  const S = Math.min(W / 200, H / 164), cx = W / 2, cy = H / 2 + 2 * S;
+  ctx.lineWidth = Math.max(1, S / 5); ctx.lineCap = 'round';
+  // lines sorted from the ground up: each is drawn up to the current height; those still growing in a lighter brown
+  const built = new Path2D(), grow = new Path2D();
+  for(let i = 0; i < n; i++){ const o = i * 6, ax = seg[o], ay = seg[o + 1], az = seg[o + 2]; let bx = seg[o + 3], by = seg[o + 4], bz = seg[o + 5];
+    if(ay > lv) break;
+    let path = built; if(by > lv){ const f = (lv - ay) / (by - ay); bx = ax + (bx - ax) * f; bz = az + (bz - az) * f; by = lv; path = grow; }
+    path.moveTo(cx + (ax * ca - az * sa) * S, cy - (ay * ct - (ax * sa + az * ca) * st) * S);
+    path.lineTo(cx + (bx * ca - bz * sa) * S, cy - (by * ct - (bx * sa + bz * ca) * st) * S); }
+  ctx.strokeStyle = 'rgba(122,78,38,.85)'; ctx.stroke(built);
+  ctx.strokeStyle = 'rgba(196,128,62,1)'; ctx.stroke(grow);
+  if(finish && p >= 1) done();
+}
+</script>
 <script>
 /* Loading screen: the temple's own lines (assets/blueprint.bin, read from the model: walls, windows, glass, and the vaults sampled
-   from the roof geometry) are drawn from the ground up while the drawing turns 360° on its axis. Plain 2D canvas, so it starts
-   at once, before the 3D library arrives. The page calls BP.finish() when it is fully loaded; the screen fades out once the
-   drawing is complete. File: header 6 float32 (min x,y,z, step x,y,z) + uint16 x,y,z pairs per line. */
+   from the roof geometry) drawn from the ground up while turning 360°. The drawing (bpCore above) runs in a worker thread when the
+   browser allows it, otherwise on the page. The page calls BP.finish() when fully loaded; the screen fades out once the drawing
+   is complete. File: header 6 float32 (min x,y,z, step x,y,z) + uint16 x,y,z pairs per line. */
 window.BP = (() => {
-  const cv = document.getElementById('bpCanvas'), ctx = cv.getContext('2d'), DRAW = 4000, TURN = 8000, TILT = 0.5;
-  let seg = null, n = 0, y0 = 0, y1 = 1, t0 = performance.now(), raf = 0, done = null, finishing = false;
-  const fit = () => { const d = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * d; cv.height = innerHeight * d; };
-  fit(); addEventListener('resize', fit);
-  fetch('assets/blueprint.bin').then(r => r.ok ? r.arrayBuffer() : null).then(b => {
-    if(!b) return; const h = new Float32Array(b, 0, 6), q = new Uint16Array(b, 24); n = q.length / 6; seg = new Float32Array(q.length);
-    for(let i = 0; i < q.length; i++){ const j = i % 3; seg[i] = h[j] + q[i] * h[3 + j]; }
-    y0 = h[1]; y1 = h[1] + 65535 * h[4];
-    t0 = performance.now();
-  }).catch(() => {});
-  function frame(now){
-    raf = requestAnimationFrame(frame);
-    const W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H); if(!seg) return;
-    const t = now - t0, p = Math.min(1, t / DRAW), lv = y0 + (y1 - y0) * (1 - Math.pow(1 - p, 2)) + 0.01;   // the drawing rises to this height (eases out)
-    const a = t / TURN * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), ct = Math.cos(TILT), st = Math.sin(TILT);
-    const S = Math.min(W / 200, H / 164), cx = W / 2, cy = H / 2 + 2 * S;   // half the earlier size (asked)
-    const P = (x, y, z) => { const xr = x * ca - z * sa, zr = x * sa + z * ca; return [cx + xr * S, cy - (y * ct - zr * st) * S]; };
-    ctx.lineWidth = Math.max(1, S / 5); ctx.lineCap = 'round';
-    // lines are sorted from the ground up: each one is drawn up to the current height; those still growing in a lighter brown
-    const done1 = new Path2D(), grow = new Path2D();
-    for(let i = 0; i < n; i++){ const o = i * 6; let ax = seg[o], ay = seg[o + 1], az = seg[o + 2], bx = seg[o + 3], by = seg[o + 4], bz = seg[o + 5];
-      if(ay > by){ [ax, ay, az, bx, by, bz] = [bx, by, bz, ax, ay, az]; }
-      if(ay > lv) break;                                     // sorted by their lowest end: nothing more below the level
-      let path = done1; if(by > lv){ const f = (lv - ay) / (by - ay); bx = ax + (bx - ax) * f; bz = az + (bz - az) * f; by = lv; path = grow; }
-      const A = P(ax, ay, az), B = P(bx, by, bz); path.moveTo(A[0], A[1]); path.lineTo(B[0], B[1]); }
-    ctx.strokeStyle = 'rgba(122,78,38,.85)'; ctx.stroke(done1);     // brown
-    ctx.strokeStyle = 'rgba(196,128,62,1)'; ctx.stroke(grow);        // still being drawn: lighter brown
-    if(done && p >= 1 && !finishing){ finishing = true; const d = done; setTimeout(() => { d(); setTimeout(() => { cancelAnimationFrame(raf); removeEventListener('resize', fit); cv.width = cv.height = 0; }, 1000); }, 350); }
+  const cv = document.getElementById('bpCanvas'), core = document.getElementById('bpCore').textContent;
+  const size = () => { const d = Math.min(devicePixelRatio || 1, 2); return { w: Math.round(innerWidth * d), h: Math.round(innerHeight * d) }; };
+  const url = new URL('assets/blueprint.bin', location.href).href;
+  let port = null, cb = null, over = false;
+  const onMsg = m => { if(m !== 'done' || !cb || over) return; over = true;
+    setTimeout(() => { cb(); setTimeout(() => port.postMessage({ stop: true }), 1000); }, 350); };
+  if(cv.transferControlToOffscreen && window.Worker){
+    try {
+      const w = new Worker(URL.createObjectURL(new Blob(['(function(self){' + core + '\n})(self);'], { type: 'text/javascript' })));
+      const off = cv.transferControlToOffscreen();
+      w.onmessage = e => onMsg(e.data);
+      w.postMessage({ canvas: off, url, ...size() }, [off]);
+      port = { postMessage: m => m.stop ? w.terminate() : w.postMessage(m) };
+    } catch(e){ port = null; }
   }
-  raf = requestAnimationFrame(frame);
-  return { finish(cb){ if(!seg){ cb(); cancelAnimationFrame(raf); return; } done = cb; } };   // without the drawing (file missing): show the page at once
+  if(!port){                                                   // no worker / OffscreenCanvas: same drawing on the page
+    const fake = { postMessage: m => setTimeout(() => onMsg(m), 0) };
+    try { new Function('self', core)(fake); port = { postMessage: m => fake.onmessage({ data: m }) }; port.postMessage({ canvas: cv, url, ...size() }); }
+    catch(e){ port = { postMessage(){} }; over = true; }
+  }
+  addEventListener('resize', () => port.postMessage({ size: true, ...size() }));
+  return { finish(f){ if(over){ f(); return; } cb = f; port.postMessage({ finish: true }); setTimeout(() => onMsg('done'), 8000); } };   // never wait more than 8 s
 })();
 </script>
 <div id="glNote" role="status"><span></span><button type="button" aria-label="Fechar">×</button></div>

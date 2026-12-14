@@ -81,6 +81,7 @@
   #lib .item:hover{border-color:var(--acc)}
   #lib .item canvas{width:100%;aspect-ratio:4/3;height:auto;border-radius:7px;background:linear-gradient(#f4f0ea,#e4ddd2);cursor:ew-resize;display:block}
   #lib .item b{font-size:10.5px;font-weight:500;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+  #lib .item .cx{font-size:9px;font-style:normal;color:var(--acc);padding:0 2px;line-height:1.15}
   #lib .item .edit{position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;border:0;background:#fffc;color:var(--ink);font-size:11px;line-height:20px;padding:0;cursor:pointer;opacity:.35;transition:opacity .15s}
   #lib .item:hover .edit,#lib .item .edit:focus{opacity:1}
   #dimEdit{display:none;flex-direction:column;gap:8px;border:1px solid #0002;border-radius:10px;padding:10px;background:#fff9}
@@ -1391,9 +1392,10 @@ function renderLib(){
     for(const e of list){
       const it = document.createElement('div'); it.className = 'item'; it.dataset.id = e.id;
       it.title = `${e.nome} — ${dimText(e.medidas)}\nArraste até o palco · arraste na miniatura para girar`;
-      it.innerHTML = `<canvas width="${TW}" height="${TH}"></canvas><b>${e.nome}${combo ? ' + cadeira' : ''}</b><button class="edit" type="button" title="Editar medidas" aria-label="Editar medidas de ${e.nome}">✎</button>`;
-      if(combo){ it.title = `Combo: ${e.nome} + cadeira + conjunto padrão
-Arraste até o palco (a cadeira vai atrás do instrumento e anda junto)`; it.querySelector('.edit').remove(); }
+      it.innerHTML = `<canvas width="${TW}" height="${TH}"></canvas><b>${e.nome}</b>${combo ? `<i class="cx">+ cadeira${CONJ_OF[e.id] ? ' + conjunto' : ''}</i>` : ''}<button class="edit" type="button" title="Editar medidas" aria-label="Editar medidas de ${e.nome}">✎</button>`;
+      if(combo){ const kn = defaultKit(e, null).map(k => kitOf(k).nome), ku = [...new Set(kn)].map(n => { const q = kn.filter(m => m === n).length; return (q > 1 ? q + '× ' : '') + n; });
+        it.title = `Combo: ${e.nome} + cadeira` + (ku.length ? `\nO conjunto vai junto: ${ku.join(', ')}` : '\nSem conjunto padrão para este instrumento') + '\nArraste até o palco (a cadeira vai atrás do instrumento e anda junto)';
+        it.querySelector('.edit').remove(); }
       const cv2 = it.querySelector('canvas'); thumbs.set(e.id, { canvas: cv2, ctx: cv2.getContext('2d'), angle: 0.6, spin: true, entry: e });
       const choir = isChoir(e);
       if(choir) it.title = `${e.nome} — ${dimText(e.medidas)}\nClique para definir quantas pessoas vão estar no coral · ou arraste uma cadeira até o palco`;
@@ -1512,7 +1514,7 @@ async function startNew(entry, ev, combo = false){
   if(isChoir(entry) && choirCount() >= CHOIR_MAX + APOIO){ alert(`O palco já tem ${CHOIR_MAX} cadeiras do coral + ${APOIO} de apoio (o limite). Mova ou remova uma antes de pôr outra.`); return; }
   const t = thumbs.get(entry.id);
   ghost.querySelector('img').src = t ? t.canvas.toDataURL('image/png') : '';
-  ghost.querySelector('b').textContent = entry.nome + (combo ? ' + cadeira' : '');
+  ghost.querySelector('b').textContent = entry.nome + (combo ? ' + cadeira' + (CONJ_OF[entry.id] ? ' + conjunto' : '') : '');
   ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px'; ghost.classList.add('on');
   document.documentElement.classList.add('dragging-item');
   build.drag = { obj: null, isNew: true, entry, combo, ok: false, last: null, pending: true, x: ev.clientX, y: ev.clientY };
@@ -1551,7 +1553,7 @@ function moveDrag(cx, cy){
     const x = p.x - gx, z = p.z - gz, y = surfaceAt(x, z);
     if(dr.isNew) dr.obj.rotation.y = facingAudience(dr.entry, x, z);     // inserting: always facing the seats
     if(isChoir(ent) && y !== null && y > STAGE_FLOOR_Y + 0.15){ const r = tierRot(x, z, ent); if(r !== null) dr.obj.rotation.y = r; }   // choir chair on a tier: turned like the step (alone; a group keeps its turn)
-    if(y !== null && footprintOK(dr.obj, x, z, y) && chairFree(dr.obj, ent, x, y, z) && groupFits(dr, x, z, y)){
+    if(y !== null && footprintOK(dr.obj, x, z, y) && chairFree(dr.obj, ent, x, y, z) && groupFits(dr, x, z, y) && comboFits(dr.obj, x, y, z)){
       dr.obj.position.set(x, y, z); groupApply(dr); dr.obj.visible = true; dr.ok = true; dr.last = new V3(x, y, z); dr.lastRot = dr.obj.rotation.y; carry(dr.obj); showOutline(dr.obj, true); return;
     }
   }
@@ -1576,9 +1578,22 @@ function moveDrag(cx, cy){
   }
   dr.ok = false; showOutline(dr.obj, false);
 }
-function chairFree(obj, ent, x, y, z, walls = true){           // choir chairs: no overlap with other items, no wall through them
+// rule: no item may overlap another one (instruments, chairs, equipment), nor the space of a combo (instrument + chair + 5 cm),
+// except its own pieces: an item and what rests on it or follows it (bells on their table, the regente's monitors, a combo's chair)
+const linked = (a, b) => a.userData.sobre === b || b.userData.sobre === a || a.userData.segue === b || b.userData.segue === a
+  || (!!a.userData.segue && a.userData.segue === b.userData.segue);
+// a combo instrument being moved: its chair (which goes with it) must also land on level floor and overlap nothing
+function comboFits(o, x, y, z){
+  if(!o.userData.combo) return true;
+  const fl = followers(o); if(!fl.length) return true;
+  const p0 = o.position.clone(); o.position.set(x, y, z); carry(o);
+  const ok = fl.every(f => footprintOK(f, f.position.x, f.position.z, y) && chairFree(f, libOf(f), f.position.x, y, f.position.z));
+  o.position.copy(p0); carry(o); return ok;
+}
+function chairFree(obj, ent, x, y, z, walls = true){           // no overlap with other items or combo spaces; choir chairs: no wall through them
   const me = { x, z, r: obj.rotation.y, w: obj.userData.size.w / 2, d: obj.userData.size.d / 2 }, ch = isChoir(ent);
-  for(const o of build.items){ if(o === obj || !o.visible || (build.moving && build.moving.has(o)) || (!ch && !isChoir(libOf(o)))) continue; if(Math.abs(o.position.y - y) > 1.2) continue; if(obbHit(me, obb(o))) return false; }
+  for(const o of build.items){ if(o === obj || !o.visible || (build.moving && build.moving.has(o)) || linked(o, obj)) continue; if(Math.abs(o.position.y - y) > 1.2) continue; if(obbHit(me, obb(o))) return false;
+    if(o.userData.combo){ const a = comboArea(o); if(a && obbHit(me, a.box, 0.001)) return false; } }
   return !ch || !walls || chairClear(x, y, z, obj.rotation.y, obj.userData.size);
 }
 function bellDrag(dr, cx, cy, ent){
@@ -1625,10 +1640,10 @@ async function addComboChair(o){
   const cs = (await template(e)).size, rot = th - THREE.MathUtils.degToRad(e.frente || 0), y = o.position.y;
   const back = deep / 2 + COMBO_GAP + cs.d / 2, side = wide / 2 + COMBO_GAP + cs.w / 2;
   const spots = [[-fx * back, -fz * back], [fz * side, -fx * side], [-fz * side, fx * side]];
-  const m = await addItem(e, o.position.x + spots[0][0], y, o.position.z + spots[0][1], rot);
-  for(const [dx, dz] of spots){ const x = o.position.x + dx, z = o.position.z + dz; m.position.set(x, y, z); if(footprintOK(m, x, z, y)) break; }
-  if(!footprintOK(m, m.position.x, m.position.z, y)) m.position.set(o.position.x + spots[0][0], y, o.position.z + spots[0][1]);
-  follow(m, o);
+  o.userData.combo = false;                                      // (no combo space yet while its chair looks for a spot)
+  const m = await addItem(e, o.position.x + spots[0][0], y, o.position.z + spots[0][1], rot); m.userData.segue = o;
+  for(const [dx, dz] of spots){ const x = o.position.x + dx, z = o.position.z + dz; m.position.set(x, y, z); if(footprintOK(m, x, z, y) && chairFree(m, e, x, y, z)){ follow(m, o); o.userData.combo = true; return true; } }
+  scene.remove(m); build.items = build.items.filter(i => i !== m); return false;   // no free spot for the chair
 }
 // the space a combo takes (instrument + chair), as a rectangle along the instrument, plus COMBO_MARGIN on every side
 function comboArea(o){
@@ -1640,7 +1655,8 @@ function comboArea(o){
   const u0 = Math.min(...us) - COMBO_MARGIN, u1 = Math.max(...us) + COMBO_MARGIN, v0 = Math.min(...vs) - COMBO_MARGIN, v1 = Math.max(...vs) + COMBO_MARGIN;
   const fr = THREE.MathUtils.degToRad(libOf(o).frente || 0), alongFront = Math.abs(Math.cos(fr)) > 0.5;
   return { pts: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => [o.position.x + u*c + v*sn, o.position.z - u*sn + v*c]),
-           L: alongFront ? u1 - u0 : v1 - v0, P: alongFront ? v1 - v0 : u1 - u0 };   // L: across the audience's view, P: depth
+           L: alongFront ? u1 - u0 : v1 - v0, P: alongFront ? v1 - v0 : u1 - u0,   // L: across the audience's view, P: depth
+           box: { x: o.position.x + (u0 + u1) / 2 * c + (v0 + v1) / 2 * sn, z: o.position.z - (u0 + u1) / 2 * sn + (v0 + v1) / 2 * c, r, w: (u1 - u0) / 2, d: (v1 - v0) / 2 } };
 }
 async function endDrag(){
   if(dragRaf){ cancelAnimationFrame(dragRaf); dragRaf = 0; if(build.drag && dragXY) moveDrag(...dragXY); }
@@ -1674,7 +1690,10 @@ async function endDrag(){
     const a = dr.autoTable, t = await addItem(a.entry, a.x, a.y, a.z, a.rot); attach(dr.obj, t);
   } else if(dr.support){ attach(dr.obj, dr.support); }
   if(dr.ok && dr.isNew && libOf(dr.obj).retornos) await addRetornos(dr.obj);
-  if(dr.ok && dr.isNew && dr.combo) await addComboChair(dr.obj);
+  if(dr.ok && dr.isNew && dr.combo && !(await addComboChair(dr.obj))){
+    removeWithBells(dr.obj); select(null); showOutline(null); save();
+    alert(`Não há espaço livre para a cadeira do combo aqui (atrás ou ao lado do ${dr.entry.nome}). Escolha outro lugar.`); return;
+  }
   if(dr.obj.userData.segue) follow(dr.obj, dr.obj.userData.segue);
   showOutline(dr.obj, true); save();
 }
@@ -2193,7 +2212,7 @@ async function gerarPdf(asBlob = false){                     // asBlob: return t
           while(f2 > 4.5 && doc.getTextWidth(tt) > S - 17){ f2 -= 0.25; doc.setFontSize(f2); }
           doc.text(tt, x + S / 2, y + 42.5, { align: 'center' }); }
         const ca = o.userData.combo && comboArea(o);
-        if(ca){ const tc = `COMBO C/ CADEIRA: ${fmtM(ca.L)} × ${fmtM(ca.P)} m (+5 cm cada lado)`; let f3 = 6;
+        if(ca){ const tc = `COMBO C/ CADEIRA${o.userData.kit && o.userData.kit.length ? ' E CONJUNTO' : ''}: ${fmtM(ca.L)} × ${fmtM(ca.P)} m (+5 cm cada lado)`; let f3 = 6;
           doc.setFont('helvetica', 'bold'); doc.setFontSize(f3); doc.setTextColor(30);
           while(f3 > 4.3 && doc.getTextWidth(tc) > S - 6){ f3 -= 0.25; doc.setFontSize(f3); }
           doc.text(tc, x + S / 2, y + 46.2, { align: 'center' }); }
@@ -2465,7 +2484,7 @@ async function choirSlots(entry){                 // every valid chair spot, sec
   const arcAtAngle = (L, deg) => { for(let i = 1; i < L.line.length; i++){ const a0 = angOf(L.line[i - 1].p), a1 = angOf(L.line[i].p);
     if((a0 - deg) * (a1 - deg) <= 0) return L.len[i - 1] + (L.len[i] - L.len[i - 1]) * ((deg - a0) / ((a1 - a0) || 1)); } return null; };
   const others = build.items.filter(o => !autoChoir(o)).map(o => ({ b: footprintBox(o), y: o.position.y }));
-  const taken = [], others2 = build.items.filter(o => !autoChoir(o)).map(obb);
+  const taken = [], others2 = [...build.items.filter(o => !autoChoir(o)).map(obb), ...build.items.filter(o => o.userData.combo).map(o => comboArea(o)?.box).filter(Boolean)];   // + the combo spaces
   const fit = (L, s, part) => {                   // a chair at arc position s of the row, if it fits entirely inside the sector part
     if(s < 0 || s > L.len[L.len.length - 1]) return null;
     const q = pointAt(L, s), rot = Math.atan2(-q.n.x, -q.n.y) - THREE.MathUtils.degToRad(entry.frente || 0);
@@ -2703,7 +2722,7 @@ document.getElementById('grpClear').onclick = () => {
   grpHint.textContent = 'Os grupos do coral foram retirados do palco.';
 };
 addEventListener('pointerdown', ev => { if(coroBox.classList.contains('open') && !ev.target.closest('#coroBox')) coroBox.classList.remove('open'); }, true);   // a click outside closes it
-window.BUILD = { platformMeshes, walkMeshes, build, topShot, gerarPdf, comboArea, stageLegend, controls, measure, rebuildMeasure, freeDistance, setDims, openDimEdit, setCollapsed, choirSlots, applyCoro, openCoro, tierEdges, loadTiers, tierRot, addLib: e => { if(e.medidas) e.medidasOriginais = { ...e.medidas }; build.lib.push(e); renderLib(); }, enterBuild, exitBuild, pointerOnStage, surfaceAt, footprintOK, addItem, naveFree, isFilm, facingStage };
+window.BUILD = { platformMeshes, walkMeshes, build, topShot, gerarPdf, comboArea, chairFree, stageLegend, controls, measure, rebuildMeasure, freeDistance, setDims, openDimEdit, setCollapsed, choirSlots, applyCoro, openCoro, tierEdges, loadTiers, tierRot, addLib: e => { if(e.medidas) e.medidasOriginais = { ...e.medidas }; build.lib.push(e); renderLib(); }, enterBuild, exitBuild, pointerOnStage, surfaceAt, footprintOK, addItem, naveFree, isFilm, facingStage };
 
 const countEl = document.getElementById('count'), barEl = document.querySelector('#bar i');
 let fs = 0, idleW = 0, phase = 0, prev = performance.now(), first = true;

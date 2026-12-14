@@ -952,7 +952,7 @@ const SEAT_EYE = 1.15, SEAT_FLOOR = 0.464;
 function setPovLayer(on){
   pov.on = on; paintEye(eyePov, on);
   eyePov.title = eyePov.ariaLabel = on ? 'Desativar visão da poltrona' : 'Ativar visão da poltrona (depois clique numa poltrona)';
-  if(!on && pov.active) exitPov();
+  if(!on){ document.getElementById('seatTip').style.opacity = 0; if(pov.active) exitPov(); }
 }
 function enterPov(s){
   const f = new V3(s.fx, 0, -s.fy).normalize();                        // SKP facing -> scene
@@ -982,7 +982,7 @@ function seatAt(cx, cy){
   const h = rcSeat.intersectObject(window.SEAT_PICK, false)[0]; return h ? SEAT_DATA[h.instanceId] : null;
 }
 function showTip(cx, cy){
-  if(build.active){ tip.style.opacity = 0; return; }
+  if(build.active || !pov.on){ tip.style.opacity = 0; return; }   // seat info only with "Visão da poltrona" on
   const s = seatAt(cx, cy);
   if(!s){ tip.style.opacity = 0; return; }
   tip.innerHTML = `<b>Fileira ${s.row}</b> · Poltrona ${String(s.num).padStart(2,'0')} · ${s.area} ${SIDE[s.side]}${s.brown ? ' · marcada em marrom na planta' : ''}`;

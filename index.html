@@ -1631,15 +1631,15 @@ async function addRetornos(o){                          // regente: one floor mo
   }
 }
 // combo: the musician's chair behind the instrument (the side away from the audience), facing the same way, 10 cm apart.
-// If the floor there is not level with the instrument, the chair goes to its left or right side instead.
+// Always behind: if the floor there is not level with the instrument or the spot is taken, the combo does not go there.
 async function addComboChair(o){
   const e = build.lib.find(l => l.id === COMBO_CHAIR); if(!e) return;
   o.userData.combo = true;
   const fr = THREE.MathUtils.degToRad(libOf(o).frente || 0), th = o.rotation.y + fr, fx = Math.sin(th), fz = Math.cos(th);   // towards the audience
   const { w, d } = o.userData.size, deep = Math.abs(Math.cos(fr)) > 0.5 ? d : w, wide = Math.abs(Math.cos(fr)) > 0.5 ? w : d;
   const cs = (await template(e)).size, rot = th - THREE.MathUtils.degToRad(e.frente || 0), y = o.position.y;
-  const back = deep / 2 + COMBO_GAP + cs.d / 2, side = wide / 2 + COMBO_GAP + cs.w / 2;
-  const spots = [[-fx * back, -fz * back], [fz * side, -fx * side], [-fz * side, fx * side]];
+  const back = deep / 2 + COMBO_GAP + cs.d / 2;
+  const spots = [[-fx * back, -fz * back]];
   o.userData.combo = false;                                      // (no combo space yet while its chair looks for a spot)
   const m = await addItem(e, o.position.x + spots[0][0], y, o.position.z + spots[0][1], rot); m.userData.segue = o;
   for(const [dx, dz] of spots){ const x = o.position.x + dx, z = o.position.z + dz; m.position.set(x, y, z); if(footprintOK(m, x, z, y) && chairFree(m, e, x, y, z)){ follow(m, o); o.userData.combo = true; return true; } }
@@ -1692,7 +1692,7 @@ async function endDrag(){
   if(dr.ok && dr.isNew && libOf(dr.obj).retornos) await addRetornos(dr.obj);
   if(dr.ok && dr.isNew && dr.combo && !(await addComboChair(dr.obj))){
     removeWithBells(dr.obj); select(null); showOutline(null); save();
-    alert(`Não há espaço livre para a cadeira do combo aqui (atrás ou ao lado do ${dr.entry.nome}). Escolha outro lugar.`); return;
+    alert(`Não há espaço livre para a cadeira do combo atrás do ${dr.entry.nome} (piso no mesmo nível e sem outro item). Escolha outro lugar.`); return;
   }
   if(dr.obj.userData.segue) follow(dr.obj, dr.obj.userData.segue);
   showOutline(dr.obj, true); save();

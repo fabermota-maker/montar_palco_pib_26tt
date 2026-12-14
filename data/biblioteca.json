@@ -713,7 +713,7 @@
   },
   {
     "id": "regente",
-    "nome": "Regente (2D)",
+    "nome": "Regente",
     "categoria": "Direção",
     "sprite": "assets/regente.svg",
     "origem": "Figura 2D desenhada para a LP (regente de costas, braços levantados)",

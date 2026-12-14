@@ -168,7 +168,12 @@
   #coroBox .seg button+button{border-left:1px solid #0002}
   #coroBox .seg button.on{background:var(--ink);color:#fff}
   @media (max-width:800px){ #build{left:10px;right:10px;width:auto;top:auto;bottom:70px;max-height:45vh} }
-  #loader{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);transition:opacity .9s ease}
+  /* loading screen: blueprint (blue paper + grid), the temple drawn in brown lines while the page loads, no text */
+  #loader{position:fixed;inset:0;z-index:20;display:grid;place-items:center;font-size:12px;letter-spacing:.08em;color:#e6edf8;transition:opacity .9s ease;
+    background-color:#123f7a;background-image:linear-gradient(#ffffff1c 1px,transparent 1px),linear-gradient(90deg,#ffffff1c 1px,transparent 1px),linear-gradient(#ffffff0b 1px,transparent 1px),linear-gradient(90deg,#ffffff0b 1px,transparent 1px);
+    background-size:120px 120px,120px 120px,24px 24px,24px 24px;background-position:center center}
+  #loader canvas{position:absolute;inset:0;width:100%;height:100%}
+  #loader #pct{display:none}
   #loader.hide{opacity:0;pointer-events:none}
   @media (max-width:800px){
     header{padding:16px 18px}
@@ -189,7 +194,46 @@
 </script>
 </head>
 <body class="hide-cards">
-<div id="loader">Carregando templo… <span id="pct"></span></div>
+<div id="loader"><canvas id="bpCanvas"></canvas><span id="pct"></span></div>
+<script>
+/* Loading screen: the temple's own lines (assets/blueprint.bin, read from the model: walls, windows, glass, and the vaults sampled
+   from the roof geometry) are drawn from the ground up while the drawing turns 360° on its axis. Plain 2D canvas, so it starts
+   at once, before the 3D library arrives. The page calls BP.finish() when it is fully loaded; the screen fades out once the
+   drawing is complete. File: header 6 float32 (min x,y,z, step x,y,z) + uint16 x,y,z pairs per line. */
+window.BP = (() => {
+  const cv = document.getElementById('bpCanvas'), ctx = cv.getContext('2d'), DRAW = 4000, TURN = 8000, TILT = 0.5;
+  let seg = null, n = 0, y0 = 0, y1 = 1, t0 = performance.now(), raf = 0, done = null, finishing = false;
+  const fit = () => { const d = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * d; cv.height = innerHeight * d; };
+  fit(); addEventListener('resize', fit);
+  fetch('assets/blueprint.bin').then(r => r.ok ? r.arrayBuffer() : null).then(b => {
+    if(!b) return; const h = new Float32Array(b, 0, 6), q = new Uint16Array(b, 24); n = q.length / 6; seg = new Float32Array(q.length);
+    for(let i = 0; i < q.length; i++){ const j = i % 3; seg[i] = h[j] + q[i] * h[3 + j]; }
+    y0 = h[1]; y1 = h[1] + 65535 * h[4];
+    t0 = performance.now();
+  }).catch(() => {});
+  function frame(now){
+    raf = requestAnimationFrame(frame);
+    const W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H); if(!seg) return;
+    const t = now - t0, p = Math.min(1, t / DRAW), lv = y0 + (y1 - y0) * (1 - Math.pow(1 - p, 2)) + 0.01;   // the drawing rises to this height (eases out)
+    const a = t / TURN * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), ct = Math.cos(TILT), st = Math.sin(TILT);
+    const S = Math.min(W / 100, H / 82), cx = W / 2, cy = H / 2 + 2 * S;
+    const P = (x, y, z) => { const xr = x * ca - z * sa, zr = x * sa + z * ca; return [cx + xr * S, cy - (y * ct - zr * st) * S]; };
+    ctx.lineWidth = Math.max(1, S / 9); ctx.lineCap = 'round';
+    // lines are sorted from the ground up: each one is drawn up to the current height; those still growing in a lighter brown
+    const done1 = new Path2D(), grow = new Path2D();
+    for(let i = 0; i < n; i++){ const o = i * 6; let ax = seg[o], ay = seg[o + 1], az = seg[o + 2], bx = seg[o + 3], by = seg[o + 4], bz = seg[o + 5];
+      if(ay > by){ [ax, ay, az, bx, by, bz] = [bx, by, bz, ax, ay, az]; }
+      if(ay > lv) break;                                     // sorted by their lowest end: nothing more below the level
+      let path = done1; if(by > lv){ const f = (lv - ay) / (by - ay); bx = ax + (bx - ax) * f; bz = az + (bz - az) * f; by = lv; path = grow; }
+      const A = P(ax, ay, az), B = P(bx, by, bz); path.moveTo(A[0], A[1]); path.lineTo(B[0], B[1]); }
+    ctx.strokeStyle = 'rgba(196,135,78,.9)'; ctx.stroke(done1);     // brown
+    ctx.strokeStyle = 'rgba(240,184,124,1)'; ctx.stroke(grow);       // still being drawn: lighter brown
+    if(done && p >= 1 && !finishing){ finishing = true; const d = done; setTimeout(() => { d(); setTimeout(() => { cancelAnimationFrame(raf); removeEventListener('resize', fit); cv.width = cv.height = 0; }, 1000); }, 350); }
+  }
+  raf = requestAnimationFrame(frame);
+  return { finish(cb){ if(!seg){ cb(); cancelAnimationFrame(raf); return; } done = cb; } };   // without the drawing (file missing): show the page at once
+})();
+</script>
 <div id="glNote" role="status"><span></span><button type="button" aria-label="Fechar">×</button></div>
 <canvas id="gl"></canvas>
 <div id="labels"></div>
@@ -2673,7 +2717,8 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 D.run = (ms=4000) => { let t = Math.max(prev, performance.now()); frame.manual = true; for(let i=0;i<ms/16;i++){ t += 16; lastScroll = t - 100; frame(t); } frame.manual = false; }; // test helper: advance frames by hand
-setTimeout(()=>document.getElementById('loader').classList.add('hide'), 300);
+// the page is ready: the loading drawing finishes its lines, then fades out
+window.BP ? BP.finish(() => document.getElementById('loader').classList.add('hide')) : document.getElementById('loader').classList.add('hide');
 </script>
 </body>
 </html>

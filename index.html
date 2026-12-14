@@ -213,7 +213,7 @@ self.onmessage = ({ data: m }) => {
       const q = new Uint16Array(b, 28, n * 6), s = new Float32Array(n * 6);
       for(let i = 0; i < n * 6; i++){ const j = i % 3; s[i] = h[j] + q[i] * h[3 + j]; }        // lines sorted by their lower end, lower end first
       const r = new Uint8Array(b, 28 + n * 12); rAt = new Uint32Array(n + 1); let o = 0;
-      for(let i = 0; i < n; i++){ rAt[i] = o; o += 1 + 2 * r[o]; } rAt[n] = o; runs = r;
+      for(let i = 0; i < n; i++){ rAt[i] = o; o += 1 + 2 * (r[o] & 0x7f); } rAt[n] = o; runs = r;
       y0 = h[1]; y1 = h[1] + 65535 * h[4]; seg = s;
     }).catch(() => { if(finish) done(); });
     raf(frame);
@@ -222,7 +222,7 @@ self.onmessage = ({ data: m }) => {
   else if(m.finish){ finish = true; if(!seg) done(); }                         // nothing drawn yet: show the page at once
   else if(m.stop){ stopped = true; if(cv) cv.width = cv.height = 0; }
 };
-const seen = (i, k) => { const o = rAt[i], c = runs[o]; for(let j = 0; j < c; j++){ const s = runs[o + 1 + 2 * j], L = runs[o + 2 + 2 * j]; if((k - s + K) % K < L) return true; } return false; };
+const seen = (i, k) => { const o = rAt[i], c = runs[o] & 0x7f; for(let j = 0; j < c; j++){ const s = runs[o + 1 + 2 * j], L = runs[o + 2 + 2 * j]; if((k - s + K) % K < L) return true; } return false; };
 function frame(now){
   if(stopped) return; raf(frame);
   const W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H); if(!seg) return;
@@ -235,13 +235,14 @@ function frame(now){
   const a = (now - t0) / TURN * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), k = Math.round(a / (Math.PI * 2) * K) % K;
   const S = Math.min(W / 200, H / 164), cx = W / 2, cy = H / 2 + 2 * S;
   ctx.lineWidth = Math.max(1, S / 6); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  const built = new Path2D(), grow = new Path2D();
+  const built = new Path2D(), grow = new Path2D(), back = new Path2D();   // back: edges hidden at this angle, drawn faint (see-through)
   for(let i = 0; i < n; i++){ const o = i * 6, ax = seg[o], ay = seg[o + 1], az = seg[o + 2]; let bx = seg[o + 3], by = seg[o + 4], bz = seg[o + 5];
     if(ay > lv) break;
-    if(!seen(i, k)) continue;
-    let path = built; if(by > lv){ const f = (lv - ay) / (by - ay); bx = ax + (bx - ax) * f; bz = az + (bz - az) * f; by = lv; path = grow; }
+    const sn = seen(i, k); if(!sn && !(runs[rAt[i]] & 0x80)) continue;   // silhouette-only lines exist only where they show
+    let path = sn ? built : back; if(by > lv){ const f = (lv - ay) / (by - ay); bx = ax + (bx - ax) * f; bz = az + (bz - az) * f; by = lv; if(sn) path = grow; }
     path.moveTo(cx + (ax * ca - az * sa) * S, cy - (ay * ct - (ax * sa + az * ca) * st) * S);
     path.lineTo(cx + (bx * ca - bz * sa) * S, cy - (by * ct - (bx * sa + bz * ca) * st) * S); }
+  ctx.strokeStyle = 'rgba(176,112,72,.16)'; ctx.stroke(back);
   ctx.strokeStyle = 'rgba(176,112,72,.95)'; ctx.stroke(built);
   ctx.strokeStyle = 'rgba(214,150,96,1)'; ctx.stroke(grow);
 }
@@ -251,7 +252,7 @@ function frame(now){
    from the roof geometry) drawn from the ground up while turning 360°, rising as the page loads. The drawing (bpCore above) runs in a worker thread when the
    browser allows it, otherwise on the page. The page calls BP.finish() when fully loaded; the screen fades out once the drawing
    is complete and has stayed 2 s. File: header 6 float32 (min x,y,z, step x,y,z), uint32 n | K<<24, n lines of uint16 x,y,z pairs,
-   then per line: count of visibility runs + (first angle step, length) bytes, K angle steps per turn. */
+   then per line: count of visibility runs (+128 for a fixed edge, drawn faint when hidden) + (first angle step, length) bytes, K angle steps per turn. */
 window.BP = (() => {
   const cv = document.getElementById('bpCanvas'), core = document.getElementById('bpCore').textContent;
   const size = () => { const d = Math.min(devicePixelRatio || 1, 2); return { w: Math.round(innerWidth * d), h: Math.round(innerHeight * d) }; };

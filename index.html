@@ -1294,7 +1294,7 @@ const undo = { stack: [], last: null, t: 0, busy: false };
 function save(){
   if(undo.busy) return;
   const mine = build.items.filter(o => !o.userData.fixo);
-  const json = JSON.stringify(mine.map(o => ({ id: o.userData.libId, x: o.position.x, y: o.position.y, z: o.position.z, r: o.rotation.y, s: o.userData.sobre ? mine.indexOf(o.userData.sobre) : -1, ...(o.userData.segue && mine.includes(o.userData.segue) ? { f: mine.indexOf(o.userData.segue) } : {}), ...(o.userData.kit && o.userData.kit.length ? { k: o.userData.kit } : {}), ...(o.userData.grupo ? { g: o.userData.grupo, gl: o.userData.grupoLado || '' } : {}) })));
+  const json = JSON.stringify(mine.map(o => ({ id: o.userData.libId, x: o.position.x, y: o.position.y, z: o.position.z, r: o.rotation.y, s: o.userData.sobre ? mine.indexOf(o.userData.sobre) : -1, ...(o.userData.segue && mine.includes(o.userData.segue) ? { f: mine.indexOf(o.userData.segue) } : {}), ...(o.userData.kit && o.userData.kit.length ? { k: o.userData.kit } : {}), ...(o.userData.combo ? { c: 1 } : {}), ...(o.userData.grupo ? { g: o.userData.grupo, gl: o.userData.grupoLado || '' } : {}) })));
   if(undo.last !== null && json !== undo.last){
     const now = performance.now();
     if(now - undo.t > 400){ undo.stack.push(undo.last); if(undo.stack.length > 3) undo.stack.shift(); }
@@ -1305,7 +1305,7 @@ function save(){
 async function loadMontagem(saved){                     // puts the saved items on the stage (the fixed equipment stays)
   const restored = [];
   for(const s of saved){ const e = build.lib.find(l => l.id === s.id); restored.push(e && !isFixedCopy(s) ? await addItem(e, s.x, s.y, s.z, s.r) : null); }
-  saved.forEach((s, i) => { if(s.s >= 0 && restored[i] && restored[s.s]) attach(restored[i], restored[s.s]); if(restored[i] && Array.isArray(s.k)) restored[i].userData.kit = s.k.filter(kitOf); if(s.f >= 0 && restored[i] && restored[s.f]) follow(restored[i], restored[s.f]); if(s.g && restored[i]){ restored[i].userData.grupo = s.g; restored[i].userData.grupoLado = s.gl || ''; } });
+  saved.forEach((s, i) => { if(s.s >= 0 && restored[i] && restored[s.s]) attach(restored[i], restored[s.s]); if(restored[i] && Array.isArray(s.k)) restored[i].userData.kit = s.k.filter(kitOf); if(s.f >= 0 && restored[i] && restored[s.f]) follow(restored[i], restored[s.f]); if(s.c && restored[i]) restored[i].userData.combo = true; if(s.g && restored[i]){ restored[i].userData.grupo = s.g; restored[i].userData.grupoLado = s.gl || ''; } });
 }
 async function undoLast(){
   if(undo.busy || build.drag || !undo.stack.length) return;
@@ -1367,12 +1367,14 @@ const CATS = ['Cordas', 'Metais', 'Drum', 'Sinos', 'Acessórios', 'Direção', '
 // side cards: every category belongs to one card (default: Instrumentos)
 const CARD_OF_CAT = { 'Equip. Vídeo fixos': 'Equip. Vídeo', 'Equip. fixos': 'Equip. Som' };
 const abc = (a, b) => a.localeCompare(b, 'pt', { sensitivity: 'base' });
-const CARDS = [...['Instrumentos', 'Equip. Vídeo', 'Equip. Som'].sort(abc), 'Conjunto'];
+const CARDS = [...['Instrumentos', 'Equip. Vídeo', 'Equip. Som', 'Combo'].sort(abc), 'Conjunto'];
+// 'Combo': the instrument with its default set (Conjunto) and always a chair for the musician, placed behind it and moving with it
+const COMBO_CARD = 'Combo', COMBO_IDS = ['teclado', 'violino', 'violoncelo', 'contrabaixo', 'saxofone', 'eufonio', 'trompete'], COMBO_CHAIR = 'cadeira-coral', COMBO_GAP = 0.10, COMBO_MARGIN = 0.05;
 let libCard = 'Instrumentos';
 const cardOf = e => e.card || CARD_OF_CAT[catOf(e)] || 'Instrumentos';
 const catOf = e => CATS.find(c => c.toLowerCase() === String(e.categoria || '').toLowerCase()) || 'Outros';
 const isChoir = e => !!(e && e.coral);
-const autoChoir = o => isChoir(libOf(o)) && !o.userData.grupo;   // the choir rows of the window; a 'Grupo coral' chair is not one
+const autoChoir = o => isChoir(libOf(o)) && !o.userData.grupo && !o.userData.segue;   // the choir rows of the window; a 'Grupo coral' chair or a combo chair is not one
 const dimText = m => m ? `L ${fmtM(m.largura)} · A ${fmtM(m.altura)} · P ${fmtM(m.profundidade)} m` : '';   // Largura · Altura · Profundidade
 function renderLib(){
   const el = document.getElementById('lib'); el.innerHTML = ''; thumbs.clear();
@@ -1380,14 +1382,18 @@ function renderLib(){
   document.getElementById('libTitle').textContent = libCard;
   document.body.classList.toggle('kitCard', libCard === KIT_CARD);
   if(libCard === KIT_CARD){ renderKit(el); return; }
-  for(const cat of [...[...CATS].sort(abc), 'Outros']){
-    const list = build.lib.filter(e => !e.oculto && catOf(e) === cat && cardOf(e) === libCard).sort((a, b) => abc(a.nome, b.nome)); if(!list.length) continue;
+  const combo = libCard === COMBO_CARD;
+  for(const cat of combo ? ['Instrumento + cadeira'] : [...[...CATS].sort(abc), 'Outros']){
+    const list = combo ? COMBO_IDS.map(id => build.lib.find(e => e.id === id)).filter(Boolean).sort((a, b) => abc(a.nome, b.nome))
+      : build.lib.filter(e => !e.oculto && catOf(e) === cat && cardOf(e) === libCard).sort((a, b) => abc(a.nome, b.nome)); if(!list.length) continue;
     const sec = document.createElement('div'); sec.className = 'cat'; sec.innerHTML = `<small>${cat}</small><div class="grid"></div>`;
     const grid = sec.querySelector('.grid');
     for(const e of list){
       const it = document.createElement('div'); it.className = 'item'; it.dataset.id = e.id;
       it.title = `${e.nome} — ${dimText(e.medidas)}\nArraste até o palco · arraste na miniatura para girar`;
-      it.innerHTML = `<canvas width="${TW}" height="${TH}"></canvas><b>${e.nome}</b><button class="edit" type="button" title="Editar medidas" aria-label="Editar medidas de ${e.nome}">✎</button>`;
+      it.innerHTML = `<canvas width="${TW}" height="${TH}"></canvas><b>${e.nome}${combo ? ' + cadeira' : ''}</b><button class="edit" type="button" title="Editar medidas" aria-label="Editar medidas de ${e.nome}">✎</button>`;
+      if(combo){ it.title = `Combo: ${e.nome} + cadeira + conjunto padrão
+Arraste até o palco (a cadeira vai atrás do instrumento e anda junto)`; it.querySelector('.edit').remove(); }
       const cv2 = it.querySelector('canvas'); thumbs.set(e.id, { canvas: cv2, ctx: cv2.getContext('2d'), angle: 0.6, spin: true, entry: e });
       const choir = isChoir(e);
       if(choir) it.title = `${e.nome} — ${dimText(e.medidas)}\nClique para definir quantas pessoas vão estar no coral · ou arraste uma cadeira até o palco`;
@@ -1399,10 +1405,10 @@ function renderLib(){
         cv2.addEventListener('pointermove', mv); cv2.addEventListener('pointerup', up);
       });
       const ed = it.querySelector('.edit');
-      ed.addEventListener('pointerdown', ev => ev.stopPropagation());
-      ed.addEventListener('click', ev => { ev.stopPropagation(); openDimEdit(e); });
+      if(ed) ed.addEventListener('pointerdown', ev => ev.stopPropagation());
+      if(ed) ed.addEventListener('click', ev => { ev.stopPropagation(); openDimEdit(e); });
       it.addEventListener('pointerdown', ev => {
-        ev.preventDefault(); startNew(e, ev);
+        ev.preventDefault(); startNew(e, ev, combo);
         if(choir){ const x0 = ev.clientX, y0 = ev.clientY;              // a click (no drag out of the card) opens the choir window
           addEventListener('pointerup', up => { if(Math.hypot(up.clientX - x0, up.clientY - y0) < 6 && overBuildCard(up.clientX, up.clientY)) openCoro(e, it); }, { once: true }); }
       });
@@ -1502,17 +1508,17 @@ const ghost = document.getElementById('dragGhost');
 const FLOOR_PLANE = new THREE.Plane(new V3(0, 1, 0), -STAGE_FLOOR_Y), planeHit = new V3();
 const overBuildCard = (cx, cy) => { const el = document.elementFromPoint(cx, cy); return !!(el && el.closest('#build, #buildTabs')); };
 const overCard = (cx, cy) => { const el = document.elementFromPoint(cx, cy); return !!(el && el.closest('#build, #buildTabs, #layers, #hud, #pdfBtn, #coroBox')); };
-async function startNew(entry, ev){
+async function startNew(entry, ev, combo = false){
   if(isChoir(entry) && choirCount() >= CHOIR_MAX + APOIO){ alert(`O palco já tem ${CHOIR_MAX} cadeiras do coral + ${APOIO} de apoio (o limite). Mova ou remova uma antes de pôr outra.`); return; }
   const t = thumbs.get(entry.id);
   ghost.querySelector('img').src = t ? t.canvas.toDataURL('image/png') : '';
-  ghost.querySelector('b').textContent = entry.nome;
+  ghost.querySelector('b').textContent = entry.nome + (combo ? ' + cadeira' : '');
   ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px'; ghost.classList.add('on');
   document.documentElement.classList.add('dragging-item');
-  build.drag = { obj: null, isNew: true, entry, ok: false, last: null, pending: true, x: ev.clientX, y: ev.clientY };
+  build.drag = { obj: null, isNew: true, entry, combo, ok: false, last: null, pending: true, x: ev.clientX, y: ev.clientY };
   controls.enabled = false;
   if(needsSupport(entry)){ const te = build.lib.find(e => e.id === entry.precisaApoio); if(te) await template(te); }
-  const obj = await addItem(entry, 0, -50, 0); obj.visible = false;
+  const obj = await addItem(entry, 0, -50, 0); obj.visible = false; if(combo) await template(build.lib.find(e => e.id === COMBO_CHAIR));
   const dk = defaultKit(entry, obj); if(dk.length) obj.userData.kit = dk;          // its default set (Conjunto) comes with it
   if(!build.drag || !build.drag.pending){ scene.remove(obj); build.items = build.items.filter(i => i !== obj); return; }   // released before it loaded
   build.drag.obj = obj; build.drag.pending = false; select(obj); moveDrag(build.drag.x, build.drag.y);
@@ -1609,6 +1615,33 @@ async function addRetornos(o){                          // regente: one floor mo
     if(m) follow(m, o);
   }
 }
+// combo: the musician's chair behind the instrument (the side away from the audience), facing the same way, 10 cm apart.
+// If the floor there is not level with the instrument, the chair goes to its left or right side instead.
+async function addComboChair(o){
+  const e = build.lib.find(l => l.id === COMBO_CHAIR); if(!e) return;
+  o.userData.combo = true;
+  const fr = THREE.MathUtils.degToRad(libOf(o).frente || 0), th = o.rotation.y + fr, fx = Math.sin(th), fz = Math.cos(th);   // towards the audience
+  const { w, d } = o.userData.size, deep = Math.abs(Math.cos(fr)) > 0.5 ? d : w, wide = Math.abs(Math.cos(fr)) > 0.5 ? w : d;
+  const cs = (await template(e)).size, rot = th - THREE.MathUtils.degToRad(e.frente || 0), y = o.position.y;
+  const back = deep / 2 + COMBO_GAP + cs.d / 2, side = wide / 2 + COMBO_GAP + cs.w / 2;
+  const spots = [[-fx * back, -fz * back], [fz * side, -fx * side], [-fz * side, fx * side]];
+  const m = await addItem(e, o.position.x + spots[0][0], y, o.position.z + spots[0][1], rot);
+  for(const [dx, dz] of spots){ const x = o.position.x + dx, z = o.position.z + dz; m.position.set(x, y, z); if(footprintOK(m, x, z, y)) break; }
+  if(!footprintOK(m, m.position.x, m.position.z, y)) m.position.set(o.position.x + spots[0][0], y, o.position.z + spots[0][1]);
+  follow(m, o);
+}
+// the space a combo takes (instrument + chair), as a rectangle along the instrument, plus COMBO_MARGIN on every side
+function comboArea(o){
+  const ch = followers(o).find(f => isChoir(libOf(f))); if(!ch) return null;
+  const r = o.rotation.y, c = Math.cos(r), sn = Math.sin(r), us = [], vs = [];
+  for(const it of [o, ch]){ const { w, d } = it.userData.size, a = it.rotation.y, c2 = Math.cos(a), s2 = Math.sin(a);
+    for(const [u, v] of [[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]]){ const dx = it.position.x + u*c2 + v*s2 - o.position.x, dz = it.position.z - u*s2 + v*c2 - o.position.z;
+      us.push(dx * c - dz * sn); vs.push(dx * sn + dz * c); } }
+  const u0 = Math.min(...us) - COMBO_MARGIN, u1 = Math.max(...us) + COMBO_MARGIN, v0 = Math.min(...vs) - COMBO_MARGIN, v1 = Math.max(...vs) + COMBO_MARGIN;
+  const fr = THREE.MathUtils.degToRad(libOf(o).frente || 0), alongFront = Math.abs(Math.cos(fr)) > 0.5;
+  return { pts: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => [o.position.x + u*c + v*sn, o.position.z - u*sn + v*c]),
+           L: alongFront ? u1 - u0 : v1 - v0, P: alongFront ? v1 - v0 : u1 - u0 };   // L: across the audience's view, P: depth
+}
 async function endDrag(){
   if(dragRaf){ cancelAnimationFrame(dragRaf); dragRaf = 0; if(build.drag && dragXY) moveDrag(...dragXY); }
   const dr = build.drag; if(!dr) return; build.drag = null; controls.enabled = build.active; tableGhost.visible = false;
@@ -1641,6 +1674,7 @@ async function endDrag(){
     const a = dr.autoTable, t = await addItem(a.entry, a.x, a.y, a.z, a.rot); attach(dr.obj, t);
   } else if(dr.support){ attach(dr.obj, dr.support); }
   if(dr.ok && dr.isNew && libOf(dr.obj).retornos) await addRetornos(dr.obj);
+  if(dr.ok && dr.isNew && dr.combo) await addComboChair(dr.obj);
   if(dr.obj.userData.segue) follow(dr.obj, dr.obj.userData.segue);
   showOutline(dr.obj, true); save();
 }
@@ -2110,6 +2144,10 @@ async function gerarPdf(asBlob = false){                     // asBlob: return t
       doc.setTextColor(20); doc.text(txt, cx, cy, { align: 'center', baseline: 'middle' });
       badge(cx - tw / 2 - 3.9, cy, c.n);
     }
+    // Combo: dashed rectangle of the space instrument + chair take, with 5 cm more on every side
+    for(const o of inst){ const a = o.userData.combo && comboArea(o); if(!a) continue;
+      const R = a.pts.map(([x, z]) => toImg(x, z)); doc.setDrawColor(25); doc.setLineWidth(0.35); doc.setLineDashPattern([1.2, 0.8], 0);
+      doc.lines(R.slice(1).map((p, i) => [p[0] - R[i][0], p[1] - R[i][1]]), R[0][0], R[0][1], [1, 1], 'S', true); doc.setLineDashPattern([], 0); }
     // Kit music: counted for the legend; the icons are drawn only on the instrument cards (not on the plan)
     const kitCount = new Map();
     for(const o of build.items) if(o.parent && o.visible && o.userData.kit) o.userData.kit.filter(kitOf).forEach(k => kitCount.set(k, (kitCount.get(k) || 0) + 1));
@@ -2135,7 +2173,7 @@ async function gerarPdf(asBlob = false){                     // asBlob: return t
       if(ty + 6 + CARD_H > PH - 6){ doc.addPage(); head(); ty = 24; }
       doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(30); doc.text('Instrumentos', M, ty);
       doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(110);
-      doc.text('O número é o mesmo da imagem. Espaço no palco: da borda do instrumento até a borda do nível onde ele está (palco ou degrau), lados vistos da plateia.', M, ty + 4.5);
+      doc.text('O número é o mesmo da imagem. Espaço no palco: da borda do instrumento até a borda do nível onde ele está (palco ou degrau), lados vistos da plateia. Combo: instrumento + cadeira, tracejado na planta, já com 5 cm de folga de cada lado.', M, ty + 4.5, { maxWidth: IW });
       ty += 8;
       for(let i = 0; i < inst.length; i++){
         const o = inst[i], col = i % PER;
@@ -2154,6 +2192,11 @@ async function gerarPdf(asBlob = false){                     // asBlob: return t
           doc.setFont('helvetica', 'normal'); doc.setFontSize(f2); doc.setTextColor(110);
           while(f2 > 4.5 && doc.getTextWidth(tt) > S - 17){ f2 -= 0.25; doc.setFontSize(f2); }
           doc.text(tt, x + S / 2, y + 42.5, { align: 'center' }); }
+        const ca = o.userData.combo && comboArea(o);
+        if(ca){ const tc = `COMBO C/ CADEIRA: ${fmtM(ca.L)} × ${fmtM(ca.P)} m (+5 cm cada lado)`; let f3 = 6;
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(f3); doc.setTextColor(30);
+          while(f3 > 4.3 && doc.getTextWidth(tc) > S - 6){ f3 -= 0.25; doc.setFontSize(f3); }
+          doc.text(tc, x + S / 2, y + 46.2, { align: 'center' }); }
         const kg = kitGroups(o.userData.kit || []);
         for(let j = 0; j < Math.min(kg.length, slots.length); j++){
           const [key, n] = kg[j], sl = slots[j], cx = x + sl.dx, cy = y + sl.dy;
@@ -2660,7 +2703,7 @@ document.getElementById('grpClear').onclick = () => {
   grpHint.textContent = 'Os grupos do coral foram retirados do palco.';
 };
 addEventListener('pointerdown', ev => { if(coroBox.classList.contains('open') && !ev.target.closest('#coroBox')) coroBox.classList.remove('open'); }, true);   // a click outside closes it
-window.BUILD = { platformMeshes, walkMeshes, build, topShot, gerarPdf, stageLegend, controls, measure, rebuildMeasure, freeDistance, setDims, openDimEdit, setCollapsed, choirSlots, applyCoro, openCoro, tierEdges, loadTiers, tierRot, addLib: e => { if(e.medidas) e.medidasOriginais = { ...e.medidas }; build.lib.push(e); renderLib(); }, enterBuild, exitBuild, pointerOnStage, surfaceAt, footprintOK, addItem, naveFree, isFilm, facingStage };
+window.BUILD = { platformMeshes, walkMeshes, build, topShot, gerarPdf, comboArea, stageLegend, controls, measure, rebuildMeasure, freeDistance, setDims, openDimEdit, setCollapsed, choirSlots, applyCoro, openCoro, tierEdges, loadTiers, tierRot, addLib: e => { if(e.medidas) e.medidasOriginais = { ...e.medidas }; build.lib.push(e); renderLib(); }, enterBuild, exitBuild, pointerOnStage, surfaceAt, footprintOK, addItem, naveFree, isFilm, facingStage };
 
 const countEl = document.getElementById('count'), barEl = document.querySelector('#bar i');
 let fs = 0, idleW = 0, phase = 0, prev = performance.now(), first = true;

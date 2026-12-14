@@ -340,7 +340,10 @@
       "Color_M02": "#3a3b3d",
       "FrontColor": "#3a3b3d",
       "Color_M04": "#333436",
-      "Color_M05": "#2e2f31"
+      "Color_M05": "#2e2f31",
+      "Color_M06": "#3a3b3d",
+      "Color_M07": "#3a3b3d",
+      "Color_M08": "#242527"
     }
   },
   {
@@ -365,7 +368,10 @@
       "Color_M02": "#3a3b3d",
       "FrontColor": "#3a3b3d",
       "Color_M04": "#333436",
-      "Color_M05": "#2e2f31"
+      "Color_M05": "#2e2f31",
+      "Color_M06": "#3a3b3d",
+      "Color_M07": "#3a3b3d",
+      "Color_M08": "#242527"
     }
   },
   {
@@ -454,7 +460,12 @@
       "altura": 1.574
     },
     "frente": 180,
-    "observacao": "Câmera de cinema sobre dolly de pedestal com rodas. Medida do SKP (metros)."
+    "observacao": "Câmera de cinema sobre dolly de pedestal com rodas. Medida do SKP (metros).",
+    "cores": {
+      "Color_M06": "#3a3b3d",
+      "Color_M07": "#3a3b3d",
+      "Color_M08": "#242527"
+    }
   },
   {
     "id": "camera-fixa-tripe",
@@ -473,7 +484,12 @@
       "altura": 1.587
     },
     "frente": 180,
-    "observacao": "Câmera de cinema fixa sobre tripé (componente \"FIXED CAMERA\" do SKP). Medida do SKP (metros)."
+    "observacao": "Câmera de cinema fixa sobre tripé (componente \"FIXED CAMERA\" do SKP). Medida do SKP (metros).",
+    "cores": {
+      "Color_M06": "#3a3b3d",
+      "Color_M07": "#3a3b3d",
+      "Color_M08": "#242527"
+    }
   },
   {
     "id": "painel-kroma-surdos",
@@ -514,7 +530,11 @@
       "altura": 0.187
     },
     "frente": 0,
-    "observacao": "Barra de LED de ribalta (componente \"RIBALTA LED\" do SKP). Medida do SKP (metros): 1,10 m de comprimento, 0,187 × 0,187 m de seção."
+    "observacao": "Barra de LED de ribalta (componente \"RIBALTA LED\" do SKP). Medida do SKP (metros): 1,10 m de comprimento, 0,187 × 0,187 m de seção.",
+    "cores": {
+      "ribalta_1_0": "#3a3b3d",
+      "Color_008": "#242527"
+    }
   },
   {
     "id": "saxofone",

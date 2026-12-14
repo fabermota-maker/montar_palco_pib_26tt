@@ -1883,8 +1883,12 @@ function kitPng(k){                                      // PNG of an icon, for 
     im.src = k.url;
   }));
 }
-async function instPng(o){                                 // picture of a placed instrument for its PDF card (3/4 front, transparent)
-  const tp = await template(libOf(o)), m = tp.holder.clone(true), W = 640, H = 400;
+async function instPng(o){                                 // picture of a placed instrument for its PDF card (3/4 front, transparent); a combo: with its chair, as placed
+  const tp = await template(libOf(o)), m = new THREE.Group(), W = 640, H = 400; m.add(tp.holder.clone(true));
+  if(o.userData.combo) for(const f of followers(o).filter(f => isChoir(libOf(f)))){
+    const ch = (await template(libOf(f))).holder.clone(true), a = -o.rotation.y, c = Math.cos(a), sn = Math.sin(a), dx = f.position.x - o.position.x, dz = f.position.z - o.position.z;
+    ch.position.set(dx * c + dz * sn, f.position.y - o.position.y, -dx * sn + dz * c); ch.rotation.y = f.rotation.y - o.rotation.y; m.add(ch);
+  }
   thumbR.setSize(W, H, false); thumbPivot.clear(); thumbPivot.add(m); m.rotation.y = 0.6;
   const box = new THREE.Box3().setFromObject(thumbPivot), c = box.getCenter(new V3()), r = box.getSize(new V3()).length() / 2;
   const cam = new THREE.PerspectiveCamera(26, W / H, 0.05, 200);
@@ -2722,7 +2726,7 @@ document.getElementById('grpClear').onclick = () => {
   grpHint.textContent = 'Os grupos do coral foram retirados do palco.';
 };
 addEventListener('pointerdown', ev => { if(coroBox.classList.contains('open') && !ev.target.closest('#coroBox')) coroBox.classList.remove('open'); }, true);   // a click outside closes it
-window.BUILD = { platformMeshes, walkMeshes, build, topShot, gerarPdf, comboArea, chairFree, stageLegend, controls, measure, rebuildMeasure, freeDistance, setDims, openDimEdit, setCollapsed, choirSlots, applyCoro, openCoro, tierEdges, loadTiers, tierRot, addLib: e => { if(e.medidas) e.medidasOriginais = { ...e.medidas }; build.lib.push(e); renderLib(); }, enterBuild, exitBuild, pointerOnStage, surfaceAt, footprintOK, addItem, naveFree, isFilm, facingStage };
+window.BUILD = { platformMeshes, walkMeshes, build, topShot, gerarPdf, comboArea, chairFree, instPng, stageLegend, controls, measure, rebuildMeasure, freeDistance, setDims, openDimEdit, setCollapsed, choirSlots, applyCoro, openCoro, tierEdges, loadTiers, tierRot, addLib: e => { if(e.medidas) e.medidasOriginais = { ...e.medidas }; build.lib.push(e); renderLib(); }, enterBuild, exitBuild, pointerOnStage, surfaceAt, footprintOK, addItem, naveFree, isFilm, facingStage };
 
 const countEl = document.getElementById('count'), barEl = document.querySelector('#bar i');
 let fs = 0, idleW = 0, phase = 0, prev = performance.now(), first = true;

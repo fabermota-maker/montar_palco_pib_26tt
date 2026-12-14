@@ -280,6 +280,25 @@
     "observacao": "O FBX não tinha escala real (4,83 m de altura). Ajustado para 1,80 m, a altura padrão de um contrabaixo 3/4 (o tamanho mais comum); confirmar com o instrumento da igreja. Texturas religadas da pasta textures."
   },
   {
+    "id": "violoncelo",
+    "nome": "Violoncelo",
+    "categoria": "Cordas",
+    "arquivo": "models/instrumentos/violoncelo.glb",
+    "origem": "INSTRUMENTS 3D/02_INST/instrument cello.zip (source/CelloSketchfab.zip: Cello.fbx + texturas PBR)",
+    "medidas": {
+      "largura": 0.444,
+      "profundidade": 0.288,
+      "altura": 1.651
+    },
+    "medidasOriginais": {
+      "largura": 0.444,
+      "profundidade": 0.288,
+      "altura": 1.651
+    },
+    "frente": 180,
+    "observacao": "O FBX não tinha escala real (27,9 unidades de altura). Ajustado para um violoncelo 4/4 (inteiro): corpo de 75,5 cm, que dá 44,4 cm de largura no bojo inferior (também a medida padrão). Altura 1,65 m com o espigão aberto como no arquivo (36 cm); sem o espigão, 1,29 m. Medida provisória: confirmar com o instrumento da igreja. Texturas religadas da pasta do zip."
+  },
+  {
     "id": "eufonio",
     "nome": "Eufônio",
     "categoria": "Metais",

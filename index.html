@@ -57,6 +57,8 @@
   .dim b{color:#d9cf7e;font-weight:500;margin-right:6px}
   #layers{position:fixed;right:32px;bottom:72px;z-index:6;background:rgba(235,230,222,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:10px;padding:8px 8px 8px 12px;display:flex;flex-direction:column;gap:4px;box-shadow:0 6px 20px #0001;font-size:12px}
   #layers .layer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  #layers .lhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px}
+  #layers .lhead small{margin-bottom:0}
   #layers small{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
   .eye{width:26px;height:26px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
   .eye.off{background:#cfc8bd;color:var(--ink)}
@@ -319,7 +321,7 @@ window.BP = (() => {
 <aside id="build" aria-label="Montar palco" data-lenis-prevent>
   <div class="head" id="buildHead" title="Deslize para a esquerda para minimizar"><h3>Montar palco</h3><button type="button" id="collapseBuild" title="Minimizar" aria-label="Minimizar">‹</button></div>
   <div class="bhint">Arraste com o mouse para girar · roda do mouse para zoom · arraste um item da biblioteca até o palco. Os itens só ficam dentro dos limites do palco. <b>Shift + clique</b> seleciona vários itens para mover juntos.</div>
-  <div class="libHead"><small id="libTitle">Instrumentos</small><button type="button" id="fixosBtn" class="on" title="Mostrar / ocultar os equipamentos fixos padrão do palco" aria-pressed="true">equip.fixos</button></div>
+  <div class="libHead"><small id="libTitle">Instrumentos</small></div>
   <label class="libSearch"><span aria-hidden="true">⌕</span><input id="libSearch" type="search" placeholder="Pesquisar instrumento ou equipamento" aria-label="Pesquisar instrumento ou equipamento" autocomplete="off"></label>
   <div id="lib"></div>
   <div id="dimEdit" aria-label="Editar medidas">
@@ -424,7 +426,7 @@ window.BP = (() => {
 </main>
 
 <div id="layers">
-  <small>Camadas</small>
+  <div class="lhead"><small>Camadas</small><button type="button" id="fixosBtn" class="on" title="Mostrar / ocultar os equipamentos fixos padrão do palco" aria-pressed="true">equip.fixos</button></div>
   <div class="layer"><span>Plataforma do palco</span><button id="eye" class="eye" data-name="plataforma"></button></div>
   <div class="layer"><span>Poltronas</span><button id="eye-chairs" class="eye" data-name="poltronas"></button></div>
   <div class="layer"><span>Telão central</span><button id="eye-screen" class="eye" data-name="telão central"></button></div>

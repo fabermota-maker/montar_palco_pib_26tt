@@ -257,6 +257,44 @@
     "observacao": "Trompete de 48 cm em pé no suporte do saxofone, com a campana virada para cima e o bocal descansando no copo inferior. Conjunto: 44,3 × 39,7 × 68,5 cm."
   },
   {
+    "id": "trombone",
+    "nome": "Trombone",
+    "categoria": "Sopro",
+    "arquivo": "models/instrumentos/trombone.glb",
+    "origem": "INSTRUMENTS 3D/02_INST/trombone.zip (source/trombone.fbx)",
+    "medidas": {
+      "largura": 0.21,
+      "profundidade": 0.312,
+      "altura": 1.2
+    },
+    "frente": 0,
+    "observacao": "O FBX não tinha escala real (14,2 unidades de comprimento) e vinha deitado. Ajustado para 1,20 m (trombone tenor com a vara fechada) e posto em pé, com a campana para cima, como num suporte. Malha reduzida de 193 mil para 18 mil triângulos. Medida provisória: confirmar com o instrumento da igreja. Sem licença informada.",
+    "medidasOriginais": {
+      "largura": 0.21,
+      "profundidade": 0.312,
+      "altura": 1.2
+    }
+  },
+  {
+    "id": "oboe",
+    "nome": "Oboé",
+    "categoria": "Sopro",
+    "arquivo": "models/instrumentos/oboe.glb",
+    "origem": "INSTRUMENTS 3D/02_INST/oboe-howarth-conservatoire-s20c-instrument.zip (source/Oboe_05.fbx + texturas)",
+    "medidas": {
+      "largura": 0.083,
+      "profundidade": 0.057,
+      "altura": 0.677
+    },
+    "frente": 0,
+    "observacao": "Oboé Howarth S20C. Medida do próprio arquivo FBX (já em metros): 67,7 cm de altura, a medida real de um oboé. O arquivo trazia dois oboés lado a lado (chaves prateadas e douradas): ficou só o de chaves prateadas. Em pé, como num suporte. Malha reduzida e texturas religadas da pasta do zip. Sem licença informada.",
+    "medidasOriginais": {
+      "largura": 0.083,
+      "profundidade": 0.057,
+      "altura": 0.677
+    }
+  },
+  {
     "id": "flauta",
     "nome": "Flauta transversal",
     "categoria": "Sopro",

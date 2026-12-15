@@ -13,7 +13,7 @@
   @font-face{font-family:'Archivo';src:url(assets/fonts/archivo-regular.ttf) format('truetype');font-weight:300 400;font-style:normal;font-display:swap}
   @font-face{font-family:'Archivo';src:url(assets/fonts/archivo-medium.ttf) format('truetype');font-weight:500;font-style:normal;font-display:swap}
   @font-face{font-family:'Archivo';src:url(assets/fonts/archivo-semibold.ttf) format('truetype');font-weight:600 900;font-style:normal;font-display:swap}
-  :root{--bg:#ebe6de;--ink:#161412;--mute:#6f6a63;--acc:#e2541f}
+  :root{--bg:#ebe6de;--ink:#161412;--mute:#6f6a63;--acc:#a09335}
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Archivo',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
   html.lenis,html.lenis body{height:auto}
@@ -54,7 +54,7 @@
   #toggle{font:inherit;letter-spacing:inherit;text-transform:inherit;background:var(--ink);color:#fff;border:0;border-radius:999px;padding:9px 16px;cursor:pointer}
   #toggle.on{background:var(--acc)}
   .dim{font:500 12px 'Archivo',sans-serif;background:#141210;color:#fff;padding:4px 11px;border-radius:999px;white-space:nowrap;box-shadow:0 4px 14px #0003;letter-spacing:.02em}
-  .dim b{color:#ffb08a;font-weight:500;margin-right:6px}
+  .dim b{color:#d9cf7e;font-weight:500;margin-right:6px}
   #layers{position:fixed;right:32px;bottom:72px;z-index:6;background:rgba(235,230,222,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:10px;padding:8px 8px 8px 12px;display:flex;flex-direction:column;gap:4px;box-shadow:0 6px 20px #0001;font-size:12px}
   #layers .layer{display:flex;align-items:center;justify-content:space-between;gap:10px}
   #layers small{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
@@ -65,10 +65,10 @@
   /* text cards of sections 01-05 hidden for now (remove the hide-cards class on the body tag to bring them back) */
   body.hide-cards .sec:not(.hero) .card{display:none}
   #povBadge{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:7;display:none;align-items:center;gap:12px;background:#141210;color:#fff;font:500 13px 'Archivo',sans-serif;padding:8px 8px 8px 16px;border-radius:999px;box-shadow:0 6px 20px #0003}
-  #povBadge b{color:#ffb08a;font-weight:600}
+  #povBadge b{color:#d9cf7e;font-weight:600}
   #povBadge button{font:inherit;border:0;border-radius:999px;padding:6px 14px;background:var(--acc);color:#fff;cursor:pointer}
   #seatTip{position:fixed;z-index:7;pointer-events:none;background:#141210;color:#fff;font:500 12px 'Archivo',sans-serif;padding:6px 10px;border-radius:8px;white-space:nowrap;transform:translate(12px,-120%);opacity:0;transition:opacity .12s}
-  #seatTip b{color:#ffb08a;font-weight:600}
+  #seatTip b{color:#d9cf7e;font-weight:600}
   /* "Montar palco" mode */
   #buildBtn{font:inherit;letter-spacing:inherit;text-transform:inherit;background:transparent;color:var(--ink);border:1px solid var(--ink);border-radius:999px;padding:8px 16px;cursor:pointer}
   #buildBtn:hover{background:var(--ink);color:#fff}
@@ -118,7 +118,7 @@
   #build.returning::after{content:'Solte para recolher';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--acc);color:#fff;font:500 12px 'Archivo',sans-serif;padding:8px 14px;border-radius:999px;pointer-events:none;box-shadow:0 6px 18px #0003}
   .mdim{font:500 11px 'Archivo',sans-serif;background:#d62a1a;color:#fff;padding:3px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 3px 10px #0003}
   .mdim.item{background:#141210}
-  .mdim.stage{background:#e2541f}
+  .mdim.stage{background:#a09335}
   #measureBtn.on{background:#d62a1a;color:#fff;border-color:#d62a1a}
   #buildTabs{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:7;display:none;flex-direction:column;gap:6px;transition:left .35s cubic-bezier(.2,.8,.2,1)}
   body.building #buildTabs{display:flex}
@@ -790,7 +790,7 @@ Object.assign(sun.shadow.camera, { left:-42, right:42, top:42, bottom:-42, near:
 }
 
 /* ---------- dimension lines ---------- */
-const ACC = '#e2541f', dims = [], world = new THREE.Group(); scene.add(world);
+const ACC = '#a09335', dims = [], world = new THREE.Group(); scene.add(world);
 function dim(sections, a, b, title, value){
   const mat = new THREE.LineBasicMaterial({ color:ACC, transparent:true, depthTest:false });
   const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]), mat); line.renderOrder = 10; world.add(line);
@@ -1213,13 +1213,13 @@ async function template(entry){             // loaded once per library entry, ba
   return (templates[entry.id] = { holder, size: { w: s3.x, h: s3.y, d: s3.z } });
 }
 const outline = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)),
-  new THREE.LineBasicMaterial({ color: '#e2541f', depthTest: false, transparent: true }));
+  new THREE.LineBasicMaterial({ color: '#a09335', depthTest: false, transparent: true }));
 outline.renderOrder = 20; outline.visible = false; scene.add(outline);
 function showOutline(obj, ok = true){
   if(!obj){ outline.visible = false; return; }
   const { w, h, d } = obj.userData.size; outline.visible = true;
   outline.position.copy(obj.position); outline.rotation.y = obj.rotation.y; outline.scale.set(w + 0.04, h + 0.04, d + 0.04);
-  outline.material.color.set(ok ? '#e2541f' : '#d02020');
+  outline.material.color.set(ok ? '#a09335' : '#d02020');
 }
 async function addItem(entry, x, y, z, rot = 0){
   const t = await template(entry), obj = t.holder.clone(true);
@@ -1266,7 +1266,7 @@ function clampOnTop(t, x, z, w, d){                  // keep the bell's footprin
   return { x: t.position.x + lx * cb + lz * sb, z: t.position.z - lx * sb + lz * cb };
 }
 const tableGhost = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)),
-  new THREE.LineBasicMaterial({ color: '#e2541f', depthTest: false, transparent: true, opacity: 0.7 }));
+  new THREE.LineBasicMaterial({ color: '#a09335', depthTest: false, transparent: true, opacity: 0.7 }));
 tableGhost.renderOrder = 20; tableGhost.visible = false; scene.add(tableGhost);
 const fmtM = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 function select(obj, keepGroup = false){
@@ -1288,7 +1288,7 @@ function paintGroup(ok = true){
     if(!build.items.includes(o) || !o.visible) continue;
     let L = groupLines[i]; if(!L){ L = new THREE.LineSegments(outline.geometry, outline.material.clone()); L.renderOrder = 20; scene.add(L); groupLines.push(L); }
     const { w, h, d } = o.userData.size; L.visible = true; L.position.copy(o.position); L.rotation.y = o.rotation.y; L.scale.set(w + 0.04, h + 0.04, d + 0.04);
-    L.material.color.set(ok ? '#e2541f' : '#d02020'); i++;
+    L.material.color.set(ok ? '#a09335' : '#d02020'); i++;
   }
   for(; i < groupLines.length; i++) groupLines[i].visible = false;
 }
@@ -1977,7 +1977,7 @@ platItemsReady = true; syncPlatItems();                         // items saved o
 const measure = { on: false, group: new THREE.Group(), key: '', last: 0 };
 scene.add(measure.group);
 const M_RED = new THREE.LineBasicMaterial({ color: '#d62a1a', depthTest: false, transparent: true });
-const M_ORANGE = new THREE.LineBasicMaterial({ color: '#e2541f', depthTest: false, transparent: true });
+const M_ORANGE = new THREE.LineBasicMaterial({ color: '#a09335', depthTest: false, transparent: true });
 const coneGeo = new THREE.ConeGeometry(0.07, 0.2, 10).translate(0, -0.1, 0);
 const coneMat = new THREE.MeshBasicMaterial({ color: '#d62a1a', depthTest: false, transparent: true });
 function mLabel(text, pos, cls){

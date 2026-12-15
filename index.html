@@ -1434,13 +1434,14 @@ function drawThumbs(now, dt){
   thumbPivot.clear();
 }
 // library card: categories in a fixed order; each new item is filed under its category
-const CATS = ['Cordas', 'Metais', 'Drum', 'Sinos', 'Acessórios', 'Direção', 'Equip. fixos', 'Equip. Vídeo fixos'];
+const CATS = ['Cordas', 'Sopro', 'Drum', 'Sinos', 'Acessórios', 'Direção', 'Equip. fixos', 'Equip. Vídeo fixos'];
 // side cards: every category belongs to one card (default: Instrumentos)
 const CARD_OF_CAT = { 'Equip. Vídeo fixos': 'Equip. Vídeo', 'Equip. fixos': 'Equip. Som' };
 const abc = (a, b) => a.localeCompare(b, 'pt', { sensitivity: 'base' });
 const CARDS = [...['Instrumentos', 'Equip. Vídeo', 'Equip. Som', 'Combo'].sort(abc), 'Conjunto'];
 // 'Combo': the instrument with its default set (Conjunto) and always a chair for the musician, placed behind it and moving with it
-const COMBO_CARD = 'Combo', COMBO_IDS = ['teclado', 'violino', 'violoncelo', 'contrabaixo', 'saxofone', 'eufonio', 'trompete'], COMBO_CHAIR = 'cadeira-coral', COMBO_GAP = 0.10, COMBO_MARGIN = 0.05;
+// every wind instrument (category 'Sopro') is a combo too, also when dragged from the Instrumentos card: it always comes with its chair
+const COMBO_CARD = 'Combo', COMBO_IDS = ['teclado', 'violino', 'violoncelo', 'contrabaixo'], COMBO_CHAIR = 'cadeira-coral', COMBO_GAP = 0.10, COMBO_MARGIN = 0.05;
 let libCard = 'Instrumentos';
 const cardOf = e => e.card || CARD_OF_CAT[catOf(e)] || 'Instrumentos';
 const catOf = e => CATS.find(c => c.toLowerCase() === String(e.categoria || '').toLowerCase()) || 'Outros';
@@ -1455,14 +1456,14 @@ function renderLib(){
   if(libCard === KIT_CARD){ renderKit(el); return; }
   const combo = libCard === COMBO_CARD;
   for(const cat of combo ? ['Instrumento + cadeira'] : [...[...CATS].sort(abc), 'Outros']){
-    const list = combo ? COMBO_IDS.map(id => build.lib.find(e => e.id === id)).filter(Boolean).sort((a, b) => abc(a.nome, b.nome))
+    const list = combo ? [...COMBO_IDS.map(id => build.lib.find(e => e.id === id)).filter(Boolean), ...build.lib.filter(e => !e.oculto && isWind(e))].sort((a, b) => abc(a.nome, b.nome))
       : build.lib.filter(e => !e.oculto && catOf(e) === cat && cardOf(e) === libCard).sort((a, b) => abc(a.nome, b.nome)); if(!list.length) continue;
     const sec = document.createElement('div'); sec.className = 'cat'; sec.innerHTML = `<small>${cat}</small><div class="grid"></div>`;
     const grid = sec.querySelector('.grid');
     for(const e of list){
       const it = document.createElement('div'); it.className = 'item'; it.dataset.id = e.id;
       it.title = `${e.nome} — ${dimText(e.medidas)}\nArraste até o palco · arraste na miniatura para girar`;
-      it.innerHTML = `<canvas width="${TW}" height="${TH}"></canvas><b>${e.nome}</b>${combo ? `<i class="cx">+ cadeira${CONJ_OF[e.id] ? ' + conjunto' : ''}</i>` : ''}<button class="edit" type="button" title="Editar medidas" aria-label="Editar medidas de ${e.nome}">✎</button>`;
+      it.innerHTML = `<canvas width="${TW}" height="${TH}"></canvas><b>${e.nome}</b>${combo || isWind(e) ? `<i class="cx">+ cadeira${CONJ_OF[e.id] ? ' + conjunto' : ''}</i>` : ''}<button class="edit" type="button" title="Editar medidas" aria-label="Editar medidas de ${e.nome}">✎</button>`;
       if(combo){ const kn = defaultKit(e, null).map(k => kitOf(k).nome), ku = [...new Set(kn)].map(n => { const q = kn.filter(m => m === n).length; return (q > 1 ? q + '× ' : '') + n; });
         it.title = `Combo: ${e.nome} + cadeira` + (ku.length ? `\nO conjunto vai junto: ${ku.join(', ')}` : '\nSem conjunto padrão para este instrumento') + '\nArraste até o palco (a cadeira vai atrás do instrumento e anda junto)';
         it.querySelector('.edit').remove(); }
@@ -1580,7 +1581,9 @@ const ghost = document.getElementById('dragGhost');
 const FLOOR_PLANE = new THREE.Plane(new V3(0, 1, 0), -STAGE_FLOOR_Y), planeHit = new V3();
 const overBuildCard = (cx, cy) => { const el = document.elementFromPoint(cx, cy); return !!(el && el.closest('#build, #buildTabs')); };
 const overCard = (cx, cy) => { const el = document.elementFromPoint(cx, cy); return !!(el && el.closest('#build, #buildTabs, #layers, #hud, #pdfBtn, #coroBox')); };
+const isWind = e => !!e && e.categoria === 'Sopro';
 async function startNew(entry, ev, combo = false){
+  combo = combo || isWind(entry);
   if(isChoir(entry) && choirCount() >= CHOIR_MAX + APOIO){ alert(`O palco já tem ${CHOIR_MAX} cadeiras do coral + ${APOIO} de apoio (o limite). Mova ou remova uma antes de pôr outra.`); return; }
   const t = thumbs.get(entry.id);
   ghost.querySelector('img').src = t ? t.canvas.toDataURL('image/png') : '';

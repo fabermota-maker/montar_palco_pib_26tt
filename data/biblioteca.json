@@ -58,6 +58,25 @@
     "frente": 0
   },
   {
+    "id": "timpano",
+    "nome": "Tímpano",
+    "categoria": "Drum",
+    "arquivo": "models/instrumentos/timpano.glb",
+    "origem": "INSTRUMENTS 3D/02_INST/timpani-drum.zip (source/Drum.fbx + textures/T_Drum_BC.png)",
+    "medidas": {
+      "largura": 0.747,
+      "profundidade": 0.901,
+      "altura": 0.88
+    },
+    "frente": 0,
+    "observacao": "O FBX vinha com 5,7 cm de altura. Ajustado para 88 cm de altura (altura comum de um tímpano), o que dá 75 cm de diâmetro com o pedal. Medida provisória: confirmar com o tímpano da igreja. Sem licença informada.",
+    "medidasOriginais": {
+      "largura": 0.747,
+      "profundidade": 0.901,
+      "altura": 0.88
+    }
+  },
+  {
     "id": "bateria-aquario",
     "nome": "Bateria com aquário acústico",
     "categoria": "Drum",
@@ -221,7 +240,7 @@
   {
     "id": "trompete",
     "nome": "Trompete",
-    "categoria": "Metais",
+    "categoria": "Sopro",
     "arquivo": "models/instrumentos/trompete-suporte.glb",
     "origem": "INSTRUMENTS 3D/02_INST/trumpet-l-hibike-euphonium-series.zip + suporte do saxophone.zip",
     "medidas": {
@@ -236,6 +255,44 @@
     },
     "frente": 0,
     "observacao": "Trompete de 48 cm em pé no suporte do saxofone, com a campana virada para cima e o bocal descansando no copo inferior. Conjunto: 44,3 × 39,7 × 68,5 cm."
+  },
+  {
+    "id": "flauta",
+    "nome": "Flauta transversal",
+    "categoria": "Sopro",
+    "arquivo": "models/instrumentos/flauta.glb",
+    "origem": "INSTRUMENTS 3D/02_INST/basic-flute.zip (source/fluteOBJ.zip: flute.obj)",
+    "medidas": {
+      "largura": 0.036,
+      "profundidade": 0.027,
+      "altura": 0.67
+    },
+    "frente": 0,
+    "observacao": "O OBJ não tinha escala real (29,5 unidades de comprimento) e tinha 484 mil triângulos: reduzido para 10 mil e ajustado para 67 cm, o comprimento padrão da flauta transversal. Em pé, como num suporte de flauta. Sem textura no arquivo: acabamento prateado. Medida provisória. Sem licença informada.",
+    "medidasOriginais": {
+      "largura": 0.036,
+      "profundidade": 0.027,
+      "altura": 0.67
+    }
+  },
+  {
+    "id": "fagote",
+    "nome": "Fagote",
+    "categoria": "Sopro",
+    "arquivo": "models/instrumentos/fagote.glb",
+    "origem": "INSTRUMENTS 3D/02_INST/black-bassoon.zip (source/model.glb + texturas PBR)",
+    "medidas": {
+      "largura": 0.361,
+      "profundidade": 0.091,
+      "altura": 1.34
+    },
+    "frente": 0,
+    "observacao": "O arquivo vinha com 1,90 m de altura (maior que um fagote real). Ajustado para 1,34 m, a altura padrão de um fagote montado. Medida provisória: confirmar com o instrumento da igreja. Sem licença informada.",
+    "medidasOriginais": {
+      "largura": 0.361,
+      "profundidade": 0.091,
+      "altura": 1.34
+    }
   },
   {
     "id": "pedestal-microfone",
@@ -301,7 +358,7 @@
   {
     "id": "eufonio",
     "nome": "Eufônio",
-    "categoria": "Metais",
+    "categoria": "Sopro",
     "arquivo": "models/instrumentos/eufonio-suporte.glb",
     "origem": "INSTRUMENTS 3D/02_INST/euphonium-l-hibike-euphonium-series.zip + suporte do saxophone.zip",
     "medidas": {
@@ -558,7 +615,7 @@
   {
     "id": "saxofone",
     "nome": "Saxofone",
-    "categoria": "Metais",
+    "categoria": "Sopro",
     "arquivo": "models/instrumentos/saxofone.glb",
     "origem": "INSTRUMENTS 3D/02_INST/saxophone.zip (source/Saxophone.fbx + textures)",
     "medidas": {

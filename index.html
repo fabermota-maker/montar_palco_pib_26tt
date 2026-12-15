@@ -645,6 +645,34 @@ model.traverse(o => {
   }
   p.needsUpdate = true; o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere();
 });
+/* front of the mezzanine (asked by the user): the SKP mezzanine (zMESANINO_base) is two slabs, 4,6-4,8 m and 5,5-5,7 m, with an
+   open 0,7 m gap between them along its front, visible from the stage. A wood-slat panel (assets/ripado.webp, 41 KB, the user's
+   reference) closes that front from 4,6 to 5,7 m. Its path is the slabs' own front outline in plan (read from the boundary
+   edges of their top faces, the outer one of the two slabs where they differ by 0,1 m / 0,42 m), from wall to wall.
+   The texture runs along the whole length with one scale (1 tile = 1 m), so the slats are even on every segment.
+   In the middle (x -6,35 .. 4,94) the slabs start 0,8 m further back (z -39,05) but two small pieces of them reach z -38,27:
+   the panel runs straight on z -38,27 there, and a lid at the slab top (5,7 m, the slab's own material) closes the slot behind it. */
+{
+  const MEZ_FRONT = [[-30.42,-38.27],[-25.34,-38.27],[-25.34,-34.28],[-20.13,-34.28],[-20.13,-36.06],[-18.06,-36.06],[-18.06,-36.94],
+    [-15.18,-36.94],[-15.18,-37.6],[-12.31,-37.6],[-12.31,-38.27],
+    [10.35,-38.27],[10.35,-37.6],[13.39,-37.6],[13.39,-36.94],[16.59,-36.94],[16.59,-36.06],[18.54,-36.06],[18.54,-34.28],[23.58,-34.28],
+    [23.58,-38.27],[28.7,-38.27]];
+  const Y0 = 4.6, Y1 = 5.7, OFF = 0.012, TILE = 1.0, pos = [], uv = [];
+  let u = 0;
+  for(let i = 0; i < MEZ_FRONT.length - 1; i++){
+    const [ax, az] = MEZ_FRONT[i], [bx, bz] = MEZ_FRONT[i + 1], L = Math.hypot(bx - ax, bz - az); if(L < 1e-3) continue;
+    const dx = (bx - ax) / L, dz = (bz - az) / L, nx = -dz * OFF, nz = dx * OFF;          // a little toward the stage side of the edge
+    const x0 = ax - dx * OFF + nx, z0 = az - dz * OFF + nz, x1 = bx + dx * OFF + nx, z1 = bz + dz * OFF + nz, u0 = u / TILE, u1 = (u + L) / TILE, v1 = (Y1 - Y0) / TILE;
+    pos.push(x0,Y0,z0, x1,Y0,z1, x1,Y1,z1,  x0,Y0,z0, x1,Y1,z1, x0,Y1,z0); uv.push(u0,0, u1,0, u1,v1,  u0,0, u1,v1, u0,v1); u += L;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72, metalness: 0, side: THREE.DoubleSide, clippingPlanes: [cut], clipShadows: true });
+  const panel = new THREE.Mesh(g, mat); panel.name = 'frente_mezanino'; panel.castShadow = panel.receiveShadow = true; scene.add(panel);
+  let slab = null; model.traverse(o => { if(o.isMesh && o.name === 'zMESANINO_base') slab = o; });
+  if(slab){ const lid = new THREE.Mesh(new THREE.PlaneGeometry(4.94 + 6.35, 39.12 - 38.27 + 0.02), slab.material); lid.rotation.x = -Math.PI / 2;
+    lid.position.set((4.94 - 6.35) / 2, Y1 - 0.002, -(38.27 + 39.12) / 2); lid.receiveShadow = true; lid.name = 'frente_mezanino_tampa'; scene.add(lid); }
+  new THREE.TextureLoader().loadAsync('assets/ripado.webp').then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; mat.map = t; mat.needsUpdate = true; renderer.shadowMap.needsUpdate = true; });
+}
 /* inner face of the temple walls: plaster texture (assets/parede_interna.webp, 8 KB); the outside keeps the brick.
    The walls are one mesh with both faces. data/paredes_internas.json marks, one bit per triangle of that mesh, the faces
    that look into the building: classified once from the geometry (a ray from each vertical face hits the wall's own back

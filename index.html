@@ -2882,7 +2882,7 @@ function frame(now){
   }
   const sec = clamp(Math.round(fs), 0, N);
   countEl.textContent = String(sec).padStart(2,'0') + ' / ' + String(N).padStart(2,'0');
-  document.body.classList.toggle('layers-on', sec >= 5);           // 'Camadas' shows from scroll 05 on (and always while building the stage)
+  document.body.classList.toggle('layers-on', sec >= 3);           // 'Camadas' shows from scroll 03 on (and always while building the stage)
   barEl.style.width = (clamp(fs/N,0,1)*100) + '%';
 
   // shadows: redraw only when what casts them changes (section cut, roof fade, layers)

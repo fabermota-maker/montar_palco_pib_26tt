@@ -64,9 +64,9 @@
     "arquivo": "models/instrumentos/bateria-aquario.glb",
     "origem": "Bateria existente (bateria.glb) + aquário acústico modelado no Blender a partir das fotos de referência",
     "medidas": {
-      "largura": 3.12,
-      "profundidade": 3.12,
-      "altura": 3.04
+      "largura": 2.15,
+      "profundidade": 2.15,
+      "altura": 2.1
     },
     "medidasOriginais": {
       "largura": 3.12,

@@ -6,11 +6,16 @@
 <title>Templo PIB 2026 — Prévia 3D</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="preload" href="assets/fonts/archivo-regular.ttf" as="font" type="font/ttf" crossorigin>
 <style>
+  /* body text: Archivo (SIL Open Font License, assets/fonts/OFL-Archivo.txt), served from the project */
+  @font-face{font-family:'Archivo';src:url(assets/fonts/archivo-regular.ttf) format('truetype');font-weight:300 400;font-style:normal;font-display:swap}
+  @font-face{font-family:'Archivo';src:url(assets/fonts/archivo-medium.ttf) format('truetype');font-weight:500;font-style:normal;font-display:swap}
+  @font-face{font-family:'Archivo';src:url(assets/fonts/archivo-semibold.ttf) format('truetype');font-weight:600 900;font-style:normal;font-display:swap}
   :root{--bg:#ebe6de;--ink:#161412;--mute:#6f6a63;--acc:#e2541f}
   *{box-sizing:border-box}
-  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter Tight',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Archivo',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
   html.lenis,html.lenis body{height:auto}
   .lenis.lenis-smooth{scroll-behavior:auto!important}
   #gl{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
@@ -42,7 +47,7 @@
   #bar i{position:absolute;left:0;top:0;height:1px;background:var(--ink);width:0}
   #toggle{font:inherit;letter-spacing:inherit;text-transform:inherit;background:var(--ink);color:#fff;border:0;border-radius:999px;padding:9px 16px;cursor:pointer}
   #toggle.on{background:var(--acc)}
-  .dim{font:500 12px 'Inter Tight',sans-serif;background:#141210;color:#fff;padding:4px 11px;border-radius:999px;white-space:nowrap;box-shadow:0 4px 14px #0003;letter-spacing:.02em}
+  .dim{font:500 12px 'Archivo',sans-serif;background:#141210;color:#fff;padding:4px 11px;border-radius:999px;white-space:nowrap;box-shadow:0 4px 14px #0003;letter-spacing:.02em}
   .dim b{color:#ffb08a;font-weight:500;margin-right:6px}
   #layers{position:fixed;right:32px;bottom:72px;z-index:6;background:rgba(235,230,222,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:10px;padding:8px 8px 8px 12px;display:flex;flex-direction:column;gap:4px;box-shadow:0 6px 20px #0001;font-size:12px}
   #layers .layer{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -53,10 +58,10 @@
   @media (max-width:800px){ #layers{right:18px;bottom:60px} }
   /* text cards of sections 01-05 hidden for now (remove the hide-cards class on the body tag to bring them back) */
   body.hide-cards .sec:not(.hero) .card{display:none}
-  #povBadge{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:7;display:none;align-items:center;gap:12px;background:#141210;color:#fff;font:500 13px 'Inter Tight',sans-serif;padding:8px 8px 8px 16px;border-radius:999px;box-shadow:0 6px 20px #0003}
+  #povBadge{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:7;display:none;align-items:center;gap:12px;background:#141210;color:#fff;font:500 13px 'Archivo',sans-serif;padding:8px 8px 8px 16px;border-radius:999px;box-shadow:0 6px 20px #0003}
   #povBadge b{color:#ffb08a;font-weight:600}
   #povBadge button{font:inherit;border:0;border-radius:999px;padding:6px 14px;background:var(--acc);color:#fff;cursor:pointer}
-  #seatTip{position:fixed;z-index:7;pointer-events:none;background:#141210;color:#fff;font:500 12px 'Inter Tight',sans-serif;padding:6px 10px;border-radius:8px;white-space:nowrap;transform:translate(12px,-120%);opacity:0;transition:opacity .12s}
+  #seatTip{position:fixed;z-index:7;pointer-events:none;background:#141210;color:#fff;font:500 12px 'Archivo',sans-serif;padding:6px 10px;border-radius:8px;white-space:nowrap;transform:translate(12px,-120%);opacity:0;transition:opacity .12s}
   #seatTip b{color:#ffb08a;font-weight:600}
   /* "Montar palco" mode */
   #buildBtn{font:inherit;letter-spacing:inherit;text-transform:inherit;background:transparent;color:var(--ink);border:1px solid var(--ink);border-radius:999px;padding:8px 16px;cursor:pointer}
@@ -88,7 +93,7 @@
   #dimEdit.open{display:flex}
   #dimEdit .fields{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
   #dimEdit label{display:flex;flex-direction:column;gap:2px;font-size:10px;letter-spacing:.12em;color:var(--mute)}
-  #dimEdit input[type=number]{width:100%;font:500 13px 'Inter Tight',sans-serif;border:1px solid #0002;border-radius:7px;padding:5px 6px;background:#fff}
+  #dimEdit input[type=number]{width:100%;font:500 13px 'Archivo',sans-serif;border:1px solid #0002;border-radius:7px;padding:5px 6px;background:#fff}
   #dimEdit .opts{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;color:var(--mute)}
   #build{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
   #build.collapsed{transform:translateX(calc(-100% - 40px))}
@@ -101,18 +106,18 @@
   #glNote{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:40;max-width:min(560px,92vw);background:#1d1b19;color:#fff;border-radius:12px;padding:11px 40px 11px 14px;font-size:12.5px;line-height:1.45;box-shadow:0 10px 30px #0004;display:none}
   #glNote.on{display:block} #glNote b{font-weight:600} #glNote button{position:absolute;top:7px;right:8px;background:none;border:0;color:#fff;font-size:17px;cursor:pointer;opacity:.7}
   #glNote.reload{cursor:pointer}
-  #dragGhost b{display:block;font:500 11px 'Inter Tight',sans-serif;text-align:center;padding:3px 0 1px}
+  #dragGhost b{display:block;font:500 11px 'Archivo',sans-serif;text-align:center;padding:3px 0 1px}
   html.dragging-item, html.dragging-item *{cursor:grabbing!important}
   #build.returning{outline:2px dashed var(--acc);outline-offset:-7px}
-  #build.returning::after{content:'Solte para recolher';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--acc);color:#fff;font:500 12px 'Inter Tight',sans-serif;padding:8px 14px;border-radius:999px;pointer-events:none;box-shadow:0 6px 18px #0003}
-  .mdim{font:500 11px 'Inter Tight',sans-serif;background:#d62a1a;color:#fff;padding:3px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 3px 10px #0003}
+  #build.returning::after{content:'Solte para recolher';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--acc);color:#fff;font:500 12px 'Archivo',sans-serif;padding:8px 14px;border-radius:999px;pointer-events:none;box-shadow:0 6px 18px #0003}
+  .mdim{font:500 11px 'Archivo',sans-serif;background:#d62a1a;color:#fff;padding:3px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 3px 10px #0003}
   .mdim.item{background:#141210}
   .mdim.stage{background:#e2541f}
   #measureBtn.on{background:#d62a1a;color:#fff;border-color:#d62a1a}
   #buildTabs{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:7;display:none;flex-direction:column;gap:6px;transition:left .35s cubic-bezier(.2,.8,.2,1)}
   body.building #buildTabs{display:flex}
   body.building #build:not(.collapsed) ~ #buildTabs{left:324px}   /* flush with the card: left 24 + width 300 (border-box) */
-  #buildTabs button{writing-mode:vertical-rl;background:var(--ink);color:#fff;border:0;border-radius:0 10px 10px 0;padding:14px 8px;font:500 11px 'Inter Tight',sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;opacity:.55}
+  #buildTabs button{writing-mode:vertical-rl;background:var(--ink);color:#fff;border:0;border-radius:0 10px 10px 0;padding:14px 8px;font:500 11px 'Archivo',sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;opacity:.55}
   #buildTabs button.on{opacity:1;background:var(--acc)}
   body.building #build.collapsed ~ #buildTabs button{opacity:1;background:var(--ink)}
   #buildTabs button:hover{opacity:1}
@@ -124,7 +129,7 @@
   body.kitCard #build .libSearch{display:none}
   .kitBadges{display:flex;gap:4px;align-items:flex-end;pointer-events:none;transform:translateY(-50%)}
   .kitBadges span{display:flex;flex-direction:column;align-items:center}
-  .kitBadges i{font:600 11px/1 'Inter Tight',sans-serif;font-style:normal;color:#fff;text-shadow:0 1px 3px #000c;margin-bottom:2px;letter-spacing:.02em}
+  .kitBadges i{font:600 11px/1 'Archivo',sans-serif;font-style:normal;color:#fff;text-shadow:0 1px 3px #000c;margin-bottom:2px;letter-spacing:.02em}
   .kitBadges img{width:24px;height:24px;border-radius:50%;box-shadow:0 2px 6px #0004}
   #selKit button i{position:absolute;bottom:-5px;left:-4px;min-width:14px;height:14px;padding:0 3px;border-radius:7px;background:var(--ink);color:#fff;font:600 9px/14px sans-serif;font-style:normal;text-align:center}
   #selKit{display:flex;gap:5px;flex-wrap:wrap}
@@ -134,7 +139,7 @@
   #dragGhost.kitGhost{width:84px}
   #dragGhost.kitGhost img{width:56px;margin:4px auto 0}
   #build .libHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  #fixosBtn{font:500 10px 'Inter Tight',sans-serif;letter-spacing:.08em;color:var(--mute);background:transparent;border:1px solid #0002;border-radius:999px;padding:3px 10px;cursor:pointer;transition:all .15s}
+  #fixosBtn{font:500 10px 'Archivo',sans-serif;letter-spacing:.08em;color:var(--mute);background:transparent;border:1px solid #0002;border-radius:999px;padding:3px 10px;cursor:pointer;transition:all .15s}
   #fixosBtn:hover{color:var(--ink);border-color:#0004}
   #fixosBtn.on{color:var(--ink);background:#fff9;border-color:#0003}
   #fixosBtn::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#0003;margin-right:6px;vertical-align:1px}
@@ -147,18 +152,18 @@
   #lib .empty{color:var(--mute);font-size:12px;line-height:1.5;border:1px dashed #0003;border-radius:10px;padding:14px}
   #sel{border-top:1px solid #0002;padding-top:10px;display:flex;flex-direction:column;gap:8px}
   #sel .row{display:flex;gap:6px;flex-wrap:wrap}
-  #build button.b{font:500 12px 'Inter Tight',sans-serif;border:0;border-radius:999px;padding:7px 12px;background:var(--ink);color:#fff;cursor:pointer}
+  #build button.b{font:500 12px 'Archivo',sans-serif;border:0;border-radius:999px;padding:7px 12px;background:var(--ink);color:#fff;cursor:pointer}
   #build button.b.alt{background:transparent;color:var(--ink);border:1px solid #0003}
   #build button.b:disabled{opacity:.35;cursor:default}
   #coroBox{position:fixed;z-index:9;width:250px;display:none;flex-direction:column;gap:9px;background:rgba(245,241,235,.97);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:12px;padding:14px;box-shadow:0 10px 30px #0003;font-size:12.5px;text-transform:none;letter-spacing:normal}
   body.building #coroBox.open{display:flex}
   #coroBox h4{margin:0;font-size:13px;font-weight:600}
   #coroBox label{display:flex;flex-direction:column;gap:4px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
-  #coroBox input{font:500 15px 'Inter Tight',sans-serif;border:1px solid #0002;border-radius:8px;padding:6px 8px;background:#fff;width:100%;box-sizing:border-box}
+  #coroBox input{font:500 15px 'Archivo',sans-serif;border:1px solid #0002;border-radius:8px;padding:6px 8px;background:#fff;width:100%;box-sizing:border-box}
   #coroBox .bhint{color:var(--mute);font-size:11.5px;line-height:1.45}
   #coroBox .row{display:flex;gap:6px}
   #coroBox .chk{display:flex;gap:7px;align-items:center;font-size:11.5px;color:var(--ink)} #coroBox .chk input{width:auto;margin:0}
-  #coroBox button{font:500 12px 'Inter Tight',sans-serif;border:0;border-radius:999px;padding:7px 14px;background:var(--ink);color:#fff;cursor:pointer}
+  #coroBox button{font:500 12px 'Archivo',sans-serif;border:0;border-radius:999px;padding:7px 14px;background:var(--ink);color:#fff;cursor:pointer}
   #coroBox button.alt{background:transparent;color:var(--ink);border:1px solid #0003}
   #coroBox button:disabled{opacity:.5;cursor:wait}
   #coroBox{max-height:calc(100vh - 32px);overflow:auto}
@@ -169,10 +174,9 @@
   #coroBox .seg button+button{border-left:1px solid #0002}
   #coroBox .seg button.on{background:var(--ink);color:#fff}
   @media (max-width:800px){ #build{left:10px;right:10px;width:auto;top:auto;bottom:70px;max-height:45vh} }
-  /* loading screen: blueprint grid on the page colour (same as the loaded page), the temple drawn in brown lines while it loads, no text */
+  /* loading screen: on the page colour, the temple drawn in brown lines while it loads, over light ground lines that turn with it and fade into the distance; no text */
   #loader{position:fixed;inset:0;z-index:20;display:grid;place-items:center;font-size:12px;letter-spacing:.08em;color:var(--mute);transition:opacity .9s ease;
-    background-color:var(--bg);background-image:linear-gradient(#5a3a1a12 1px,transparent 1px),linear-gradient(90deg,#5a3a1a12 1px,transparent 1px),linear-gradient(#5a3a1a08 1px,transparent 1px),linear-gradient(90deg,#5a3a1a08 1px,transparent 1px);
-    background-size:120px 120px,120px 120px,24px 24px,24px 24px;background-position:center center}
+    background-color:var(--bg)}
   #loader canvas{position:absolute;inset:0;width:100%;height:100%}
   #loader #pct{display:none}
   #loader.hide{opacity:0;pointer-events:none}
@@ -224,9 +228,29 @@ self.onmessage = ({ data: m }) => {
   else if(m.stop){ stopped = true; if(cv) cv.width = cv.height = 0; }
 };
 const seen = (i, k) => { const o = rAt[i], c = runs[o] & 0x7f; for(let j = 0; j < c; j++){ const s = runs[o + 1 + 2 * j], L = runs[o + 2 + 2 * j]; if((k - s + K) % K < L) return true; } return false; };
+// ground lines: a grid on the floor plane, seen at the same angle as the temple and turning with it, light, fading out
+// towards the horizon (an ellipse: the floor seen at TILT)
+const GSTEP = 5, GFAR = 200;
+function ground(now, W, H){
+  const a = (now - t0) / TURN * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), S = Math.min(W / 200, H / 164), cx = W / 2, cy = H / 2 + 2 * S - y0 * ct * S;
+  const P = (x, z) => [cx + (x * ca - z * sa) * S, cy + (x * sa + z * ca) * st * S];
+  const minor = new Path2D(), major = new Path2D();
+  for(let v = -GFAR; v <= GFAR; v += GSTEP){ const g = v % 25 === 0 ? major : minor;
+    let p = P(v, -GFAR), q = P(v, GFAR); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]);
+    p = P(-GFAR, v); q = P(GFAR, v); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); }
+  ctx.save(); ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(150,100,62,.09)'; ctx.stroke(minor);
+  ctx.strokeStyle = 'rgba(150,100,62,.17)'; ctx.stroke(major);
+  ctx.globalCompositeOperation = 'destination-in';                       // fade: full near the temple, nothing at the far edge
+  ctx.translate(cx, cy); ctx.scale(1, st);
+  const R = GFAR * S * 0.92, gr = ctx.createRadialGradient(0, 0, R * 0.08, 0, 0, R);
+  gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.35, 'rgba(0,0,0,.55)'); gr.addColorStop(0.7, 'rgba(0,0,0,.15)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = gr; ctx.fillRect(-W * 2, -H * 4, W * 4, H * 8); ctx.restore();
+}
 function frame(now){
   if(stopped) return; raf(frame);
-  const W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H); if(!seg) return;
+  const W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H);
+  ground(now, W, H); if(!seg) return;
   // the drawing follows the page loading: it rises with the download, completes when the page is ready, stays 2 s, then the page shows
   const dt = Math.min(100, now - last); last = now;
   const target = finish ? 1 : Math.max(prog, Math.min(0.12, (now - t0) / 8000));

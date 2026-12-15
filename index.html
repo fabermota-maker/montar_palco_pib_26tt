@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Templo PIB 2026 — Prévia 3D</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="preload" href="assets/fonts/archivo-regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="assets/fonts/nevera-regular.otf" as="font" type="font/otf" crossorigin>
 <style>
   /* body text: Archivo (SIL Open Font License, assets/fonts/OFL-Archivo.txt), served from the project */
+  /* titles: Nevera (display, capitals only, no accents: the accents are drawn over its own letters, see .ac). Licence: assets/fonts/LEIA-Nevera-licenca.txt */
+  @font-face{font-family:'Nevera';src:url(assets/fonts/nevera-regular.otf) format('opentype');font-weight:400;font-style:normal;font-display:swap}
   @font-face{font-family:'Archivo';src:url(assets/fonts/archivo-regular.ttf) format('truetype');font-weight:300 400;font-style:normal;font-display:swap}
   @font-face{font-family:'Archivo';src:url(assets/fonts/archivo-medium.ttf) format('truetype');font-weight:500;font-style:normal;font-display:swap}
   @font-face{font-family:'Archivo';src:url(assets/fonts/archivo-semibold.ttf) format('truetype');font-weight:600 900;font-style:normal;font-display:swap}
@@ -31,10 +31,16 @@
   .kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);display:flex;gap:12px;align-items:center}
   .kicker b{color:var(--acc);font-weight:600}
   .kicker:after{content:"";height:1px;width:48px;background:currentColor;opacity:.5}
-  h1,h2{font-family:'Instrument Serif',serif;font-weight:400;line-height:.95;margin:.28em 0 .32em;letter-spacing:-.01em}
-  h1{font-size:clamp(58px,9vw,148px)}
-  h2{font-size:clamp(44px,5.4vw,88px)}
-  h1 em,h2 em{color:var(--acc)}
+  h1,h2{font-family:'Nevera','Archivo',sans-serif;font-weight:400;line-height:1;margin:.3em 0 .36em;letter-spacing:.015em}
+  h1{font-size:clamp(44px,6.6vw,108px)}
+  h2{font-size:clamp(34px,4vw,64px)}
+  h1 em,h2 em,#build h3 em{color:var(--acc);font-style:normal}
+  /* an accent over a Nevera letter (the font has none): the letter in Nevera, the mark drawn thin above / below it */
+  .ac{position:relative;display:inline-block}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .ac::after{content:attr(data-acc);position:absolute;left:50%;transform:translateX(-50%);font-family:'Archivo',sans-serif;font-weight:300;line-height:1;pointer-events:none}
+  .ac.up::after{top:-.36em;font-size:.62em}
+  .ac.dn::after{bottom:-.3em;font-size:.55em}
   p{font-size:16px;line-height:1.55;color:#3b3732;max-width:40ch;margin:0}
   .note{margin-top:14px;font-size:12px;color:var(--mute)}
   .hint{margin-top:34px;display:flex;align-items:center;gap:12px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
@@ -74,7 +80,7 @@
   #pdfBtn:hover{background:var(--acc)}
   #pdfBtn:disabled{opacity:.6;cursor:wait}
   body.building #pdfBtn{display:block}
-  #build h3{font-family:'Instrument Serif',serif;font-weight:400;font-size:30px;margin:0;line-height:1}
+  #build h3{font-family:'Nevera','Archivo',sans-serif;font-weight:400;font-size:22px;margin:0;line-height:1;letter-spacing:.02em}
   #build .bhint{color:var(--mute);font-size:12px;line-height:1.45}
   #credits{display:none;font-size:10px;line-height:1.4;opacity:.75}#credits a{color:inherit}
   .hero .card .kicker,.hero .card h1,.hero .card p{display:none}   /* opening title hidden from the user (asked) */
@@ -432,6 +438,18 @@ window.BP = (() => {
   if(location.protocol === 'file:') addEventListener('DOMContentLoaded', () => {
     document.getElementById('loader').innerHTML = 'Abra pelo servidor local: na pasta “LP 3D Igreja” rode <b>node serve.js</b> e acesse <b>http://localhost:8765</b>';
   });
+</script>
+<script>
+/* titles in Nevera: it has no accented letters, so each one becomes its plain letter (Nevera) with the mark drawn over it */
+{ const MARK = { '\u0303': ['~', 'up'], '\u0301': ['\u00b4', 'up'], '\u0302': ['^', 'up'], '\u0300': ['`', 'up'], '\u0308': ['\u00a8', 'up'], '\u0327': ['\u00b8', 'dn'] };
+  const fix = el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = []; while(w.nextNode()) nodes.push(w.currentNode);
+    for(const t of nodes){ if(!/[\u00c0-\u017f]/.test(t.data)) continue; const f = document.createDocumentFragment();
+      for(const ch of t.data){ const d = ch.normalize('NFD'); const m = d.length > 1 && MARK[d[1]];
+        if(m){ const sp = document.createElement('span'); sp.className = 'ac ' + m[1]; sp.dataset.acc = m[0]; sp.textContent = d[0]; sp.setAttribute('aria-hidden', 'true'); const real = document.createElement('span'); real.className = 'sr'; real.textContent = ch; f.append(sp, real); }
+        else f.append(ch); }
+      t.replaceWith(f); } };
+  const run = () => document.querySelectorAll('h1, h2, #build h3').forEach(fix);
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', run) : run(); }
 </script>
 <script type="module">
 import * as THREE from 'three';

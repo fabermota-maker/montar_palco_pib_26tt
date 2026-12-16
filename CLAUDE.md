@@ -43,7 +43,7 @@ Landing page em Three.js do templo da PIB Curitiba, feita com o modelo real do S
 - **Conjunto** (antigo "Kit music."): ícones em `KIT`, guardados em `userData.kit` (campo `k`). Conjunto padrão ao arrastar: tabelas do usuário em `CONJ` / `CONJ_OF` (VL, GT, BX, TC, PN, RG, BV, DR). O n-ésimo item do tipo recebe o n-ésimo conjunto.
 - **Coral:** `FILEIRAS=[43,44,49,53,51]`, `CHOIR_MAX=240`, preenchido do meio para as pontas. `APOIO=20` cadeiras nos degraus do lado direito (6/7/7), sem invadir os blocos amarelos das escadas (lidos da geometria). A janela do coral leva ~9 s no primeiro cálculo.
 - **Personagens 2D** (`entry.sprite`): plano com textura do SVG, sempre virado para a câmera (billboard). O Regente traz 2 monitores JBL JRX200 ligados a ele.
-- **PDF** (A4 paisagem): página 1 só a planta do palco (sem paredes e poltronas, só números). Da página 2 em diante: resumo e cartões 4 por linha com foto, medida, ícones do conjunto e tabela "Espaço no palco".
+- **PDF** (A4 paisagem): página 1 = planta + lista de instrumentos (com nº) e cadeiras do coral (quantidade e lado), sem Som/Vídeo. Da página 2 em diante: cartões 3 por linha, 6 por folha (instrumentos e depois grupos de coral), legenda "Conjunto" na lateral direita.
 - **Sombras:** VSMShadowMap suave. Para sprites, `customDepthMaterial` com alphaTest.
 - `window.BUILD` expõe funções internas para testes (build, surfaceAt, openCoro, gerarPdf, enterBuild, setCollapsed…).
 

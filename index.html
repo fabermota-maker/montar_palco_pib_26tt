@@ -184,6 +184,32 @@
   #coroBox .seg button+button{border-left:1px solid #0002}
   #coroBox .seg button.on{background:var(--ink);color:#fff}
   @media (max-width:800px){ #build{left:10px;right:10px;width:auto;top:auto;bottom:70px;max-height:45vh} }
+  /* phones, "Montar palco": the card is a bottom sheet (swipe down / tab to fold), tabs in a row on top, small top bar */
+  @media (max-width:800px){
+    body.building header{display:none}
+    body.building #build{left:0;right:0;bottom:0;top:auto;width:auto;max-height:46vh;border-radius:16px 16px 0 0;padding:6px 14px calc(12px + env(safe-area-inset-bottom));gap:9px}
+    body.building #build.collapsed{transform:translateY(calc(100% - 40px))}
+    body.building #build .head{touch-action:none;padding-top:10px;position:relative}
+    body.building #build .head::before{content:'';position:absolute;left:50%;top:2px;width:40px;height:4px;border-radius:2px;background:#0003;transform:translateX(-50%)}
+    body.building #build .head h3{font-size:15px}
+    body.building #build > .bhint{display:none}
+    body.building #buildTabs{top:8px;left:8px!important;right:8px;transform:none;flex-direction:row;overflow-x:auto;scrollbar-width:none;gap:5px}
+    body.building #buildTabs::-webkit-scrollbar{display:none}
+    body.building #buildTabs button{writing-mode:horizontal-tb;border-radius:999px;padding:8px 12px;white-space:nowrap;flex:none;font-size:10px}
+    body.building #hud{top:50px;bottom:auto;left:8px;right:auto;gap:6px}
+    body.building #hud #count, body.building #hud #bar, body.building #hud #toggle{display:none}
+    body.building #pdfBtn{top:50px;right:8px;bottom:auto}
+    body.building #layers{top:92px;right:8px;bottom:auto;padding:6px 8px;font-size:11px}
+    body.building #layers:not(.open) .layer{display:none}
+    body.building #layers .lhead small{cursor:pointer}
+    body.building #layers .lhead small::after{content:' ▾'}
+    body.building #layers.open .lhead small::after{content:' ▴'}
+    body.building #build{overflow-y:auto;overscroll-behavior:contain}
+    body.building #lib{flex:none;overflow:visible;max-height:none}
+    #lib .item.press{outline:2px solid var(--acc);outline-offset:-2px;transform:scale(.97);transition:transform .2s}
+    body.building #sel .row button{padding:9px 13px}
+  }
+
   /* loading screen: on the page colour, the temple drawn in brown lines while it loads, over light ground lines that turn with it and fade into the distance; no text */
   #loader{position:fixed;inset:0;z-index:20;display:grid;place-items:center;font-size:12px;letter-spacing:.08em;color:var(--mute);transition:opacity .9s ease;
     background-color:var(--bg)}
@@ -1475,6 +1501,7 @@ function renderLib(){
       const choir = isChoir(e);
       if(choir) it.title = `${e.nome} — ${dimText(e.medidas)}\nClique para definir quantas pessoas vão estar no coral · ou arraste uma cadeira até o palco`;
       cv2.addEventListener('pointerdown', ev => {                  // drag on the thumbnail = turn it around (inspect)
+        if(ev.pointerType === 'touch') return;                      // touch: the item's own long-press drag
         ev.preventDefault(); ev.stopPropagation(); const t = thumbs.get(e.id); t.spin = false; let x0 = ev.clientX, moved = 0;
         cv2.setPointerCapture(ev.pointerId);
         const mv = mv2 => { moved += Math.abs(mv2.clientX - x0); t.angle += (mv2.clientX - x0) * 0.02; x0 = mv2.clientX; };
@@ -1485,6 +1512,7 @@ function renderLib(){
       if(ed) ed.addEventListener('pointerdown', ev => ev.stopPropagation());
       if(ed) ed.addEventListener('click', ev => { ev.stopPropagation(); openDimEdit(e); });
       it.addEventListener('pointerdown', ev => {
+        if(ev.pointerType === 'touch'){ touchHold(it, ev, () => startNew(e, ev, combo), choir ? () => openCoro(e, it) : null); return; }
         ev.preventDefault(); startNew(e, ev, combo);
         if(choir){ const x0 = ev.clientX, y0 = ev.clientY;              // a click (no drag out of the card) opens the choir window
           addEventListener('pointerup', up => { if(Math.hypot(up.clientX - x0, up.clientY - y0) < 6 && overBuildCard(up.clientX, up.clientY)) openCoro(e, it); }, { once: true }); }
@@ -1576,13 +1604,30 @@ function paintTabs(){ for(const b of document.querySelectorAll('#buildTabs butto
 paintTabs();
 { const head = document.getElementById('buildHead'); let sx = null;
   head.addEventListener('pointerdown', ev => { if(ev.target.closest('button')) return; sx = ev.clientX; head.setPointerCapture(ev.pointerId); });
-  head.addEventListener('pointermove', ev => { if(sx === null) return; const dx = Math.min(0, ev.clientX - sx); buildCard.style.transform = `translateX(${dx}px)`; });
-  head.addEventListener('pointerup', ev => { if(sx === null) return; const dx = ev.clientX - sx; sx = null; buildCard.style.transform = ''; if(dx < -50) setCollapsed(true); });
+  let sy = 0; const phone = () => matchMedia('(max-width: 800px)').matches;
+  head.addEventListener('pointerdown', ev => { sy = ev.clientY; }, true);
+  head.addEventListener('pointermove', ev => { if(sx === null) return;
+    if(phone()){ if(buildCard.classList.contains('collapsed')) return; const dy = Math.max(0, ev.clientY - sy); buildCard.style.transform = `translateY(${dy}px)`; return; }
+    const dx = Math.min(0, ev.clientX - sx); buildCard.style.transform = `translateX(${dx}px)`; });
+  head.addEventListener('pointerup', ev => { if(sx === null) return; const dx = ev.clientX - sx, dy = ev.clientY - sy; sx = null; buildCard.style.transform = '';
+    if(phone()){ if(buildCard.classList.contains('collapsed')){ if(Math.abs(dy) < 8 || dy < -30) setCollapsed(false); } else if(dy > 50) setCollapsed(true); return; }
+    if(dx < -50) setCollapsed(true); });
 }
 // dragging: from the card the item follows the cursor (thumbnail ghost over the card, the 3D item over the scene);
 // it settles only where it fits on the stage. Invalid drop: a new item is cancelled, a placed one goes back.
 const ghost = document.getElementById('dragGhost');
 const FLOOR_PLANE = new THREE.Plane(new V3(0, 1, 0), -STAGE_FLOOR_Y), planeHit = new V3();
+// touch: hold the finger still ~0.25 s on a library item to pick it up; moving first scrolls the list instead
+function touchHold(el, ev, onHold, onTap){
+  const x0 = ev.clientX, y0 = ev.clientY, id = ev.pointerId; el.classList.add('press');
+  const done = () => { clearTimeout(t); el.classList.remove('press'); removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', done); };
+  const mv = m => { if(m.pointerId === id && Math.hypot(m.clientX - x0, m.clientY - y0) > 10) done(); };
+  const up = u => { if(u.pointerId !== id) return; done(); if(onTap) onTap(); };
+  const t = setTimeout(() => { done(); if(navigator.vibrate) navigator.vibrate(12); onHold(); }, 250);
+  addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', done);
+}
+// while a finger drags an item or an icon, the page / the list must not scroll (that would cancel the drag)
+addEventListener('touchmove', t => { if(build.drag || kitDrag) t.preventDefault(); }, { passive: false });
 const overBuildCard = (cx, cy) => { const el = document.elementFromPoint(cx, cy); return !!(el && el.closest('#build, #buildTabs')); };
 const overCard = (cx, cy) => { const el = document.elementFromPoint(cx, cy); return !!(el && el.closest('#build, #buildTabs, #layers, #hud, #pdfBtn, #coroBox')); };
 const isWind = e => !!e && e.categoria === 'Sopro';
@@ -1833,7 +1878,9 @@ document.getElementById('clearAll').onclick = () => {                 // the fix
 function enterBuild(){
   if(pov.active) exitPov(); orbit.release();
   build.active = true; document.body.classList.add('building'); if(lenis) lenis.stop(); document.documentElement.style.overflow = 'hidden';
-  controls.target.set(-0.6, 2.2, -14.5); camera.position.set(-0.6, 12, -38); controls.enabled = true; controls.update();
+  controls.target.set(-0.6, 2.2, -14.5); camera.position.set(-0.6, 12, -38);
+  if(matchMedia('(max-width: 800px)').matches){ controls.target.set(-0.6, 0, -24); camera.position.set(-0.6, 34, -52); }   // phone: higher and further, the stage above the sheet
+  controls.enabled = true; controls.update();
   document.getElementById('buildBtn').textContent = 'Montando palco';
   prepareThumbs();
   setTimeout(() => loadTiers(), 1500);
@@ -1892,7 +1939,7 @@ function renderKit(el){                                  // the "Kit music." car
   for(const k of KIT){
     const it = document.createElement('div'); it.className = 'kit'; it.title = `${k.nome}\nArraste até um instrumento no palco`;
     it.innerHTML = `<img src="${k.url}" alt=""><b>${k.nome}</b>`;
-    it.addEventListener('pointerdown', ev => { ev.preventDefault(); startKit(k, ev); });
+    it.addEventListener('pointerdown', ev => { if(ev.pointerType === 'touch'){ touchHold(it, ev, () => startKit(k, ev)); return; } ev.preventDefault(); startKit(k, ev); });
     grid.appendChild(it);
   }
 }
@@ -1987,6 +2034,7 @@ renderLib();
    data/equip_fixos.json; shown from the start, the button next to the card title shows / hides it. Locked in place,
    not part of the user's saved set-up; while shown it counts like any item (collisions, PDF). */
 let fixosOn = true;
+document.querySelector('#layers .lhead small').addEventListener('click', () => document.getElementById('layers').classList.toggle('open'));
 const fixosBtn = document.getElementById('fixosBtn');
 function setFixos(on){
   fixosOn = on; fixosBtn.classList.toggle('on', on); fixosBtn.setAttribute('aria-pressed', on);

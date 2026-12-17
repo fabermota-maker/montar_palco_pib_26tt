@@ -923,7 +923,7 @@ const SEAT_DATA = [];
 /* ---------- camera path: one key per section, placed relative to the measured model ---------- */
 const S = new V3(...bld.getSize(new V3()).toArray()), stgC = stg.getCenter(new V3());
 const K = [
-  { p:[C.x+S.x*1.35, 48, C.z-S.z*1.75], t:[C.x-14, 8, C.z],        lift:6  },  // 00 exterior
+  { p:[C.x+104.83, 80.4, C.z-14.2],   t:[C.x-14, 8, C.z],        lift:6  },  // 00 exterior: front with the stained glass, angle chosen by the user
   { p:[C.x+S.x*1.25, 62, C.z+S.z*1.35], t:[C.x-12, 4, C.z],         lift:4  },  // 01 building, roof lifting
   { p:[C.x-12, 135, C.z+1],            t:[C.x-12, 0, C.z],         lift:0  },  // 02 top view
   { p:[stgC.x-16, 13, stg.min.z-26],   t:[stgC.x-6, 4, stgC.z],    lift:4  },  // 03 stage

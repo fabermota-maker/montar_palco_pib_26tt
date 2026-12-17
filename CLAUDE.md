@@ -36,7 +36,7 @@ Landing page em Three.js do templo da PIB Curitiba, feita com o modelo real do S
 
 ## Conceitos do `index.html`
 
-- **Cards** (abas laterais): Equip. Som, Equip. Vídeo, Instrumentos (ordem alfabética) e por último **Conjunto**. Categoria → card em `CARD_OF_CAT`. Categorias atuais incluem Cordas, Metais, Drum, Sinos, Acessórios, Equip. fixos, Equip. Vídeo fixos e **Direção**.
+- **Cards** (abas laterais): Combo, **Equip. Vid/Som** (uma aba só para os cards Equip. Som e Equip. Vídeo, `AV_CARD`; os itens mantêm o próprio card), Instrumentos (ordem alfabética) e por último **Conjunto**. Categoria → card em `CARD_OF_CAT`. Categorias atuais incluem Cordas, Metais, Drum, Sinos, Acessórios, Equip. fixos, Equip. Vídeo fixos e **Direção**.
 - **Superfícies:** `surfaceAt(x, z)` lê o piso real por raycast em `walkMeshes` (lento, ~0,9 ms/raio). `tierAt` usa só as faces planas dos degraus. `footprintOK` exige os 4 cantos no mesmo nível.
 - **Plataforma do palco** (andaime com decks amarelos): começa oculta (Camadas). Com ela visível, os itens podem ficar em cima (as frestas entre módulos são ignoradas via `PLAT_BOX`). Ao ocultar, os itens em cima dela somem junto (`syncPlatItems`).
 - **Ligações entre itens:** `attach`/`userData.sobre` (sino sobre a mesa) e `follow`/`userData.segue` (retornos do Regente). `carry(o)` move os dois tipos. Salvos como `s` e `f` no `pib-montagem`.

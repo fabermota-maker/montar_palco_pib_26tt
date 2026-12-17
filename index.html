@@ -1468,7 +1468,9 @@ const CATS = ['Cordas', 'Sopro', 'Drum', 'Sinos', 'Acessórios', 'Direção', 'E
 // side cards: every category belongs to one card (default: Instrumentos)
 const CARD_OF_CAT = { 'Equip. Vídeo fixos': 'Equip. Vídeo', 'Equip. fixos': 'Equip. Som' };
 const abc = (a, b) => a.localeCompare(b, 'pt', { sensitivity: 'base' });
-const CARDS = [...['Instrumentos', 'Equip. Vídeo', 'Equip. Som', 'Combo'].sort(abc), 'Conjunto'];
+const AV_CARD = 'Equip. Vid/Som', AV_OF = ['Equip. Vídeo', 'Equip. Som'];   // one tab for the video and sound equipment (the items keep their own card)
+const CARDS = [...['Instrumentos', AV_CARD, 'Combo'].sort(abc), 'Conjunto'];
+const inLibCard = e => libCard === AV_CARD ? AV_OF.includes(cardOf(e)) : cardOf(e) === libCard;
 // 'Combo': the instrument with its default set (Conjunto) and always a chair for the musician, placed behind it and moving with it
 // every wind instrument (category 'Sopro') is a combo too, also when dragged from the Instrumentos card: it always comes with its chair
 const COMBO_CARD = 'Combo', COMBO_IDS = ['teclado', 'violino', 'violoncelo', 'contrabaixo'], COMBO_CHAIR = 'cadeira-coral', COMBO_GAP = 0.10, COMBO_MARGIN = 0.05;
@@ -1487,8 +1489,8 @@ function renderLib(){
   const combo = libCard === COMBO_CARD;
   for(const cat of combo ? ['Instrumento + cadeira'] : [...[...CATS].sort(abc), 'Outros']){
     const list = combo ? [...COMBO_IDS.map(id => build.lib.find(e => e.id === id)).filter(Boolean), ...build.lib.filter(e => !e.oculto && isWind(e))].sort((a, b) => abc(a.nome, b.nome))
-      : build.lib.filter(e => !e.oculto && catOf(e) === cat && cardOf(e) === libCard).sort((a, b) => abc(a.nome, b.nome)); if(!list.length) continue;
-    const sec = document.createElement('div'); sec.className = 'cat'; sec.innerHTML = `<small>${cat}</small><div class="grid"></div>`;
+      : build.lib.filter(e => !e.oculto && catOf(e) === cat && inLibCard(e)).sort((a, b) => abc(a.nome, b.nome)); if(!list.length) continue;
+    const sec = document.createElement('div'); sec.className = 'cat'; sec.innerHTML = `<small>${libCard === AV_CARD ? ({ 'Equip. fixos': 'Som', 'Equip. Vídeo fixos': 'Vídeo' }[cat] || cat) : cat}</small><div class="grid"></div>`;
     const grid = sec.querySelector('.grid');
     for(const e of list){
       const it = document.createElement('div'); it.className = 'item'; it.dataset.id = e.id;

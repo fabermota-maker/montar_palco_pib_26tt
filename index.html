@@ -1019,7 +1019,21 @@ function paintEye(btn, on){
   btn.setAttribute('aria-pressed', on);
   btn.title = btn.ariaLabel = (on ? 'Ocultar ' : 'Mostrar ') + btn.dataset.name;
 }
-function setPlatform(on){ platformOn = on; platformMeshes.forEach(m => m.visible = on); paintEye(eye, on); syncPlatItems(); }
+/* black skirt (curtain) around the front and the sides of the platform, from the stage floor to each deck: shown with it */
+const platSkirt = new THREE.Group(); platSkirt.visible = false; scene.add(platSkirt);
+fetch('data/plataforma_saia.json').then(r => r.json()).then(({ trechos }) => {
+  const pos = [], OUT = 0.09, y0 = STAGE_FLOOR_Y;            // 9 cm out: outside the steel frame
+  for(const [d, x1, z1, x2, z2, top] of trechos){
+    const ox = d === 'l' ? -OUT : d === 'r' ? OUT : 0, oz = d === 'f' ? -OUT : 0, y1 = top - 0.005;
+    const a = [x1 + ox, y0, z1 + oz], b = [x2 + ox, y0, z2 + oz], c = [x2 + ox, y1, z2 + oz], e = [x1 + ox, y1, z1 + oz];
+    pos.push(...a, ...b, ...c, ...a, ...c, ...e);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({ color: 0x0d0d0e, roughness: 0.45, metalness: 0.1, side: THREE.DoubleSide, clippingPlanes: [cut], clipShadows: true });
+  const mesh = new THREE.Mesh(g, mat); mesh.castShadow = mesh.receiveShadow = true; mesh.name = 'saia_plataforma'; platSkirt.add(mesh);
+  renderer.shadowMap.needsUpdate = true;
+}).catch(() => {});
+function setPlatform(on){ platformOn = on; platformMeshes.forEach(m => m.visible = on); platSkirt.visible = on; paintEye(eye, on); syncPlatItems(); }
 // items standing on the platform are hidden with it (and come back with it); read from the geometry under each item
 const rcP = new THREE.Raycaster(); let platItemsReady = false;
 let platDecks = null, platArea = null;

@@ -1158,7 +1158,31 @@ function pointerOnStage(cx, cy){            // stage point under the mouse
   const h = rcB.intersectObjects(walkMeshes.filter(m => m.visible), false).find(h => flat(h) && STAGE_REGION.containsPoint(h.point));
   return h ? h.point : null;
 }
+/* drum kits (with or without the acoustic booth) may stand across a step: they sit at the highest floor under them,
+   on a black riser that fills the gap down to the lowest one (at most 1 m), so they are always level */
+const LEVELED = new Set(['bateria', 'bateria-aquario']), isLeveled = e => !!e && LEVELED.has(e.id), RISER_MAX = 1.0;
+function footHeights(obj, x, z, y, surf = surfaceAt){            // floor heights on a 3 x 3 grid over the footprint (null: off the stage)
+  const { w, d } = obj.userData.size, a = obj.rotation.y, c = Math.cos(a), sn = Math.sin(a), out = [];
+  for(const fu of [-0.48, 0, 0.48]) for(const fv of [-0.48, 0, 0.48]){
+    const u = fu * w, v = fv * d, py = surf(x + u*c + v*sn, z - u*sn + v*c, y + 1.2); if(py === null) return null; out.push(py); }
+  return out;
+}
+function levelAt(obj, x, z, y, surf = surfaceAt){                // the level a drum kit stands at here, or null
+  const hs = footHeights(obj, x, z, y, surf); if(!hs) return null;
+  const top = Math.max(...hs), low = Math.min(...hs); return top - low > RISER_MAX ? null : top;
+}
+const riserMat = new THREE.MeshStandardMaterial({ color: 0x161514, roughness: 0.85 });
+function syncRiser(o){                                           // the riser under a drum kit: as tall as the gap below it
+  if(!o || !isLeveled(libOf(o))) return;
+  let r = o.userData.riser; const hs = o.parent && o.visible !== false ? footHeights(o, o.position.x, o.position.z, o.position.y) : null;
+  const h = hs ? o.position.y - Math.min(...hs) : 0;
+  if(h < 0.03){ if(r) r.visible = false; return; }
+  if(!r){ r = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), riserMat); r.castShadow = r.receiveShadow = true; r.userData.riser = true; o.add(r); o.userData.riser = r; }
+  const { w, d } = o.userData.size, sc = o.scale;
+  r.scale.set(w / sc.x, h / sc.y, d / sc.z); r.position.set(0, -h / 2 / sc.y, 0); r.visible = true;
+}
 function footprintOK(obj, x, z, y, surf = surfaceAt){         // every corner of the footprint rests on the same level as the centre
+  if(isLeveled(libOf(obj)) || isLeveled(obj.userData && obj.userData.entry)){ const lv = levelAt(obj, x, z, y, surf); return lv !== null && Math.abs(lv - y) < 0.06; }
   const { w, d } = obj.userData.size, a = obj.rotation.y, c = Math.cos(a), sn = Math.sin(a);
   for(const [u, v] of [[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]]){
     const px = x + u*c + v*sn, pz = z - u*sn + v*c, py = surf(px, pz, y + 0.6);
@@ -1393,6 +1417,7 @@ function groupApply(dr){
    times, e.g. the choir "Aplicar") count as one. */
 const undo = { stack: [], last: null, t: 0, busy: false };
 function save(){
+  for(const o of build.items) syncRiser(o);
   if(undo.busy) return;
   const mine = build.items.filter(o => !o.userData.fixo);
   const json = JSON.stringify(mine.map(o => ({ id: o.userData.libId, x: o.position.x, y: o.position.y, z: o.position.z, r: o.rotation.y, s: o.userData.sobre ? mine.indexOf(o.userData.sobre) : -1, ...(o.userData.segue && mine.includes(o.userData.segue) ? { f: mine.indexOf(o.userData.segue) } : {}), ...(o.userData.kit && o.userData.kit.length ? { k: o.userData.kit } : {}), ...(o.userData.combo ? { c: 1 } : {}), ...(o.userData.grupo ? { g: o.userData.grupo, gl: o.userData.grupoLado || '' } : {}) })));
@@ -1406,6 +1431,7 @@ function save(){
 async function loadMontagem(saved){                     // puts the saved items on the stage (the fixed equipment stays)
   const restored = [];
   for(const s of saved){ const e = build.lib.find(l => l.id === s.id); restored.push(e && !isFixedCopy(s) ? await addItem(e, s.x, s.y, s.z, s.r) : null); }
+  restored.forEach(o => syncRiser(o));
   saved.forEach((s, i) => { if(s.s >= 0 && restored[i] && restored[s.s]) attach(restored[i], restored[s.s]); if(restored[i] && Array.isArray(s.k)) restored[i].userData.kit = s.k.filter(kitOf); if(s.f >= 0 && restored[i] && restored[s.f]) follow(restored[i], restored[s.f]); if(s.c && restored[i]) restored[i].userData.combo = true; if(s.g && restored[i]){ restored[i].userData.grupo = s.g; restored[i].userData.grupoLado = s.gl || ''; } });
 }
 async function undoLast(){
@@ -1674,11 +1700,12 @@ function moveDrag(cx, cy){
   const p = pointerOnStage(cx, cy);
   const gx = dr.grab ? dr.grab.x : 0, gz = dr.grab ? dr.grab.z : 0;
   if(p){
-    const x = p.x - gx, z = p.z - gz, y = surfaceAt(x, z);
+    const x = p.x - gx, z = p.z - gz; let y = surfaceAt(x, z);
+    if(y !== null && isLeveled(ent)) y = levelAt(dr.obj, x, z, y);      // drum kit: highest floor under it (a riser fills the rest)
     if(dr.isNew) dr.obj.rotation.y = facingAudience(dr.entry, x, z);     // inserting: always facing the seats
     if(isChoir(ent) && y !== null && y > STAGE_FLOOR_Y + 0.15){ const r = tierRot(x, z, ent); if(r !== null) dr.obj.rotation.y = r; }   // choir chair on a tier: turned like the step (alone; a group keeps its turn)
     if(y !== null && footprintOK(dr.obj, x, z, y) && chairFree(dr.obj, ent, x, y, z) && groupFits(dr, x, z, y) && comboFits(dr.obj, x, y, z)){
-      dr.obj.position.set(x, y, z); groupApply(dr); dr.obj.visible = true; dr.ok = true; dr.last = new V3(x, y, z); dr.lastRot = dr.obj.rotation.y; carry(dr.obj); showOutline(dr.obj, true); return;
+      dr.obj.position.set(x, y, z); syncRiser(dr.obj); groupApply(dr); dr.obj.visible = true; dr.ok = true; dr.last = new V3(x, y, z); dr.lastRot = dr.obj.rotation.y; carry(dr.obj); showOutline(dr.obj, true); return;
     }
   }
   ndcB.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); rcB.setFromCamera(ndcB, camera);
